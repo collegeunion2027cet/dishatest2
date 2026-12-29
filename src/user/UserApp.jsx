@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import {
+  refreshCurrentUser,
+  subscribeAuthState,
+} from '../shared/firebaseApi.js'
+import MainLayout from './MainLayout.jsx'
+import EventDetailPage from './pages/EventDetailPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
+
+function ToSection({ id }) {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/', search, hash: `#${id}` }} replace />
+}
+
+export default function UserApp() {
+  const [authState, setAuthState] = useState({
+    loading: true,
+    user: null,
+    registrations: [],
+    error: '',
+  })
+
+  useEffect(() => {
+    const unsubscribe = subscribeAuthState((data) => {
+      setAuthState({
+        loading: false,
+        user: data.user || null,
+        registrations: data.registrations || [],
+        error: data.error || '',
+      })
+    })
+    return () => unsubscribe()
+  }, [])
+
+  const refreshMe = useCallback(async () => {
+    try {
+      const data = await refreshCurrentUser()
+      setAuthState({
+        loading: false,
+        user: data.user || null,
+        registrations: data.registrations || [],
+        error: '',
+      })
+    } catch (err) {
+      setAuthState({
+        loading: false,
+        user: null,
+        registrations: [],
+        error: err.message || '',
+      })
+    }
+  }, [])
+
+  const handleAuthSuccess = (data) => {
+    setAuthState({
+      loading: false,
+      user: data.user || null,
+      registrations: data.registrations || [],
+      error: '',
+    })
+  }
+
+  return (
+    <Routes>
+      <Route
+        element={
+          <MainLayout user={authState.user} authError={authState.error} />
+        }
+      >
+        <Route index element={<HomePage user={authState.user} />} />
+        <Route path="events" element={<ToSection id="events" />} />
+        <Route
+          path="events/:slug"
+          element={
+            <EventDetailPage
+              user={authState.user}
+              onRegistrationChanged={refreshMe}
+            />
+          }
+        />
+        <Route
+          path="register/:slug"
+          element={
+            <RegisterPage
+              user={authState.user}
+              onAuthSuccess={handleAuthSuccess}
+              onRegistrationChanged={refreshMe}
+            />
+          }
+        />
+        <Route path="about" element={<ToSection id="about" />} />
+        <Route
+          path="login"
+          element={
+            <LoginPage
+              user={authState.user}
+              registrations={authState.registrations}
+              authLoading={authState.loading}
+              onAuthSuccess={handleAuthSuccess}
+              defaultMode="login"
+            />
+          }
+        />
+        <Route
+          path="signup"
+          element={
+            <LoginPage
+              user={authState.user}
+              registrations={authState.registrations}
+              authLoading={authState.loading}
+              onAuthSuccess={handleAuthSuccess}
+              defaultMode="signup"
+            />
+          }
+        />
+        <Route
+          path="profile"
+          element={
+            <LoginPage
+              user={authState.user}
+              registrations={authState.registrations}
+              authLoading={authState.loading}
+              onAuthSuccess={handleAuthSuccess}
+              defaultMode="login"
+            />
+          }
+        />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}

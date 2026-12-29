@@ -1,0 +1,57 @@
+import { motion } from 'framer-motion'
+import { categories } from '../../shared/categories.js'
+import { site } from '../../shared/site.js'
+import Odometer from '../components/UI/Odometer.jsx'
+import Reveal from '../components/UI/Reveal.jsx'
+
+export default function Quest({ events = [] }) {
+  const teamCount = events.filter((e) => e.eventType === 'team').length
+  const openCount = events.filter(
+    (e) => (e.registrationStatus ?? 'open') === 'open',
+  ).length
+
+  const stats = [
+    { value: events.length || 26, suffix: '+', label: 'Events' },
+    { value: categories.length, label: 'Categories' },
+    { value: teamCount, label: 'Team events' },
+    { value: openCount, label: 'Open now' },
+  ]
+
+  return (
+    <section id="overview" className="quest" aria-labelledby="overview-title">
+      <div className="wrap quest-grid">
+        <Reveal>
+          <h2 id="overview-title" className="pixel">
+            DISHA CET {site.year}
+          </h2>
+          <p className="quest-text">
+            Competitions, performances and hands-on experiences at CET.
+          </p>
+        </Reveal>
+        <div className="stickers">
+          {stats.map((s, i) => (
+            <motion.div
+              key={s.label}
+              className="sticker"
+              initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
+              whileInView={{ opacity: 1, scale: 1, rotate: i % 2 ? 4 : -4 }}
+              whileHover={{ rotate: 0, scale: 1.05 }}
+              viewport={{ once: true }}
+              transition={{
+                type: 'spring',
+                stiffness: 180,
+                damping: 12,
+                delay: i * 0.1,
+              }}
+            >
+              <strong>
+                <Odometer value={s.value} suffix={s.suffix} />
+              </strong>
+              <span>{s.label}</span>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
