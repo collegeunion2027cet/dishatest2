@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import PixelSprite from './UI/PixelSprite.jsx'
 import Reveal from './UI/Reveal.jsx'
 
@@ -6,10 +7,14 @@ export default function LeaderboardSection({ leaderboard, loading }) {
   const individuals = leaderboard?.individuals || []
 
   return (
-    <section
+    <motion.section
       id="leaderboard"
       className="section wrap"
       aria-labelledby="leaderboard-title"
+      initial={{ opacity: 0, y: 110 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
     >
       <Reveal>
         <p className="kicker pixel">LIVE STANDINGS</p>
@@ -30,7 +35,7 @@ export default function LeaderboardSection({ leaderboard, loading }) {
         </div>
       ) : (
         <div className="lb-grid">
-          <div className="panel">
+          <Reveal className="panel" delay={0}>
             <div className="panel-head">
               <h3 className="pixel">Department Total Points</h3>
               <PixelSprite name="trophy" size={24} />
@@ -63,9 +68,9 @@ export default function LeaderboardSection({ leaderboard, loading }) {
                 </tbody>
               </table>
             </div>
-          </div>
+          </Reveal>
 
-          <div className="panel">
+          <Reveal className="panel" delay={0.12}>
             <div className="panel-head">
               <h3 className="pixel">Individual Total Points</h3>
               <PixelSprite name="star" size={24} />
@@ -103,9 +108,9 @@ export default function LeaderboardSection({ leaderboard, loading }) {
                 </table>
               </div>
             )}
-          </div>
+          </Reveal>
         </div>
       )}
-    </section>
+    </motion.section>
   )
 }

@@ -25,15 +25,13 @@ export default function EventGrid({ events, onClear }) {
         {events.map((e, i) => (
           <motion.li
             key={e.id}
-            initial={{ opacity: 0, y: 60, rotateX: -35 }}
-            whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
-            viewport={{ once: true }}
-            style={{ transformPerspective: 900 }}
+            initial={{ opacity: 0, y: 80 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.1 }}
             transition={{
-              type: 'spring',
-              stiffness: 110,
-              damping: 16,
-              delay: (i % 4) * 0.06,
+              duration: 0.45,
+              ease: [0.22, 1, 0.36, 1],
+              delay: (i % 4) * 0.08,
             }}
           >
             <EventCard event={e} />

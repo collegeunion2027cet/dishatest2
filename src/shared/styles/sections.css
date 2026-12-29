@@ -2093,8 +2093,13 @@
 
 /* Category-by-category home sections & interactive mini-games */
 .cat-section {
-  padding-block: 3.5rem 2.5rem;
+  padding-block: 4.5rem 3.2rem;
   scroll-margin-top: 72px;
+  background: radial-gradient(
+    ellipse 70% 240px at 50% 0%,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent
+  );
 }
 
 .cat-hero-head {
@@ -2118,6 +2123,16 @@
   text-transform: uppercase;
   color: var(--accent);
   text-shadow: 4px 4px 0 #000, 7px 7px 0 rgba(0, 0, 0, .65);
+}
+
+.cat-count-pill {
+  display: inline-block;
+  margin: .8rem 0 0;
+  padding: .3rem .75rem;
+  font-size: .62rem;
+  color: var(--accent);
+  border: 2px solid color-mix(in srgb, var(--accent) 60%, #000);
+  background: rgba(4, 6, 13, .7);
 }
 
 .cat-feature {

@@ -18,7 +18,15 @@ export default function Quest({ events = [] }) {
   ]
 
   return (
-    <section id="overview" className="quest" aria-labelledby="overview-title">
+    <motion.section
+      id="overview"
+      className="quest"
+      aria-labelledby="overview-title"
+      initial={{ opacity: 0, y: 100 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+    >
       <div className="wrap quest-grid">
         <Reveal>
           <h2 id="overview-title" className="pixel">
@@ -52,6 +60,6 @@ export default function Quest({ events = [] }) {
           ))}
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }
