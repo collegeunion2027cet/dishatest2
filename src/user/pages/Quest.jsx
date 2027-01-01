@@ -1,17 +1,23 @@
 import { motion } from 'framer-motion'
 import { categories } from '../../shared/categories.js'
+import { SEED_EVENTS } from '../../shared/seedEvents.js'
 import { site } from '../../shared/site.js'
 import Odometer from '../components/UI/Odometer.jsx'
 import Reveal from '../components/UI/Reveal.jsx'
 
 export default function Quest({ events = [] }) {
-  const teamCount = events.filter((e) => e.eventType === 'team').length
-  const openCount = events.filter(
+  const sourceEvents = events.length > 0 ? events : SEED_EVENTS
+  const teamCount = sourceEvents.filter(
+    (e) =>
+      e.eventType === 'team' ||
+      String(e.participation_type || '').toLowerCase().includes('team'),
+  ).length
+  const openCount = sourceEvents.filter(
     (e) => (e.registrationStatus ?? 'open') === 'open',
   ).length
 
   const stats = [
-    { value: events.length || 26, suffix: '+', label: 'Events' },
+    { value: 120, suffix: '+', label: 'Events' },
     { value: categories.length, label: 'Categories' },
     { value: teamCount, label: 'Team events' },
     { value: openCount, label: 'Open now' },

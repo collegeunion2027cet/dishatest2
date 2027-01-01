@@ -3421,7 +3421,7 @@ html.is-screen-glitching #root {
     padding: .5rem .25rem;
   }
 
-  /* Mobile Category Cards (3 columns) */
+  /* Mobile Category Cards (single card per row) */
   :root {
     --glitch-x: 4px;
   }
@@ -3441,14 +3441,14 @@ html.is-screen-glitching #root {
   }
 
   .cat-cards-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: .6rem;
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
   .cat-card {
-    border-radius: 12px;
-    border-width: 2px;
-    border-bottom: 4px solid var(--accent);
+    border-radius: 16px;
+    border-width: 3px;
+    border-bottom: 5px solid var(--accent);
   }
 
   .cat-card-art {
@@ -3456,18 +3456,18 @@ html.is-screen-glitching #root {
   }
 
   .cat-card-fallback {
-    gap: .3rem;
-    padding: .35rem;
+    gap: .65rem;
+    padding: .85rem;
   }
 
   .cat-card-fallback svg {
-    width: 24px;
-    height: 24px;
+    width: 42px;
+    height: 42px;
   }
 
   .cat-card-fallback span {
-    font-size: clamp(.36rem, 1.8vw, .48rem);
-    line-height: 1.35;
+    font-size: .85rem;
+    line-height: 1.45;
     overflow-wrap: break-word;
     word-break: normal;
   }
