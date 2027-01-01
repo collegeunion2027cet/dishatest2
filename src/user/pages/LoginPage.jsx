@@ -1,15 +1,15 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CET_DEPARTMENTS, POSITION_LABELS } from '../../shared/constants.js'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   loginWithEmail,
   loginWithGoogle,
   logoutUser,
-  signupWithEmail,
 } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
+import { validators } from '../../shared/validators.js'
 import CompleteProfileForm from '../components/CompleteProfileForm.jsx'
 import GoogleSignInButton from '../components/GoogleSignInButton.jsx'
+import PlayerProfileView from '../components/PlayerProfileView.jsx'
 import Field from '../components/UI/Field.jsx'
 
 export default function LoginPage({
@@ -27,23 +27,40 @@ export default function LoginPage({
     location.state?.from || params.get('next') || undefined
 
   const [mode, setMode] = useState(defaultMode)
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [mobile, setMobile] = useState('')
-  const [department, setDepartment] = useState(CET_DEPARTMENTS[0].code)
   const [password, setPassword] = useState('')
+  const [loginTouched, setLoginTouched] = useState({})
+  const [loginErrors, setLoginErrors] = useState({})
+
+  useEffect(() => {
+    setMode(defaultMode)
+    setError('')
+    setLoginTouched({})
+    setLoginErrors({})
+  }, [defaultMode])
 
   const [submitting, setSubmitting] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [editingProfile, setEditingProfile] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
 
-  const redirectIfFrom = () => {
+  const redirectAfterAuth = useCallback(() => {
     if (from && from.startsWith('/')) {
-      navigate(from)
+      navigate(from, { replace: true })
+    } else if (location.pathname !== '/profile') {
+      navigate('/profile', { replace: true })
     }
-  }
+  }, [from, location.pathname, navigate])
+
+  useEffect(() => {
+    if (
+      !authLoading &&
+      user?.profile_completed &&
+      (location.pathname === '/login' || location.pathname === '/signup')
+    ) {
+      redirectAfterAuth()
+    }
+  }, [authLoading, user, location.pathname, redirectAfterAuth])
 
   const handleGoogleSignIn = async () => {
     try {
@@ -53,7 +70,7 @@ export default function LoginPage({
       const data = await loginWithGoogle()
       onAuthSuccess(data)
       if (!data.needsProfileCompletion) {
-        redirectIfFrom()
+        redirectAfterAuth()
       }
     } catch (err) {
       setError(err.message)
@@ -62,19 +79,47 @@ export default function LoginPage({
     }
   }
 
+  const validateLoginFields = (nextEmail, nextPassword) => {
+    const errs = {}
+    const emailErr = validators.email(nextEmail)
+    if (emailErr) errs.email = emailErr
+    const pwErr = validators.password(nextPassword)
+    if (pwErr) errs.password = pwErr
+    return errs
+  }
+
+  const updateLoginValidation = (nextEmail, nextPassword, activeTouched = loginTouched) => {
+    const all = validateLoginFields(nextEmail, nextPassword)
+    const visible = {}
+    for (const key of Object.keys(all)) {
+      if (activeTouched[key]) visible[key] = all[key]
+    }
+    setLoginErrors(visible)
+  }
+
   const handleEmailSubmit = async (e) => {
     e.preventDefault()
+    const allTouched = { email: true, password: true }
+    setLoginTouched(allTouched)
+    const errs = validateLoginFields(email, password)
+    setLoginErrors(errs)
+    if (errs.email) {
+      document.getElementById('auth-email')?.focus()
+      return
+    }
+    if (errs.password) {
+      document.getElementById('auth-password')?.focus()
+      return
+    }
+
     try {
       setSubmitting(true)
       setError('')
       setFeedback('')
-      const data =
-        mode === 'signup'
-          ? await signupWithEmail({ name, email, mobile, department, password })
-          : await loginWithEmail({ email, password })
+      const data = await loginWithEmail({ email, password })
       onAuthSuccess(data)
       if (data.user?.profile_completed) {
-        redirectIfFrom()
+        redirectAfterAuth()
       }
     } catch (err) {
       setError(err.message)
@@ -86,8 +131,10 @@ export default function LoginPage({
   const handleLogout = async () => {
     await logoutUser()
     onAuthSuccess({ user: null, registrations: [] })
-    setEditingProfile(false)
     setFeedback('')
+    if (location.pathname === '/profile') {
+      navigate('/login', { replace: true })
+    }
   }
 
   if (authLoading) {
@@ -102,117 +149,40 @@ export default function LoginPage({
     )
   }
 
-  if (user) {
-    const showProfileEditor = !user.profile_completed || editingProfile
+  if (user && !user.profile_completed) {
     return (
       <div className="wrap page narrow">
         <h1 className="pixel">Player profile</h1>
-        {!user.profile_completed && (
-          <p className="note">
-            <strong>Complete CET Profile:</strong> add your mobile number and
-            department to register for DISHA CET 2027 events.
-          </p>
-        )}
+        <p className="note">
+          <strong>Complete CET Profile:</strong> add your mobile number,
+          department, and password to register for DISHA CET 2027 events.
+        </p>
         {feedback && <div className="alert-box ok">{feedback}</div>}
 
         <div className="panel">
-          {showProfileEditor ? (
-            <CompleteProfileForm
-              user={user}
-              submitLabel={from ? 'SAVE & CONTINUE' : 'SAVE PROFILE'}
-              onCancel={
-                user.profile_completed
-                  ? () => setEditingProfile(false)
-                  : undefined
-              }
-              onSuccess={(updatedData) => {
-                onAuthSuccess(updatedData)
-                setEditingProfile(false)
-                setFeedback('Player profile saved.')
-                redirectIfFrom()
-              }}
-            />
-          ) : (
-            <>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                  gap: '1rem',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <p style={{ margin: '0 0 .3rem' }}>
-                    <strong>{user.name}</strong>
-                    <br />
-                    {user.email}
-                  </p>
-                  <p style={{ margin: 0, color: 'var(--muted)' }}>
-                    Dept: <strong>{user.department}</strong> &bull; Mobile:{' '}
-                    <strong>{user.mobile}</strong> &bull; Score:{' '}
-                    <strong style={{ color: 'var(--yellow)' }}>
-                      {user.total_points ?? 0} pts
-                    </strong>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setFeedback('')
-                    setEditingProfile(true)
-                  }}
-                >
-                  Edit profile
-                </button>
-              </div>
-            </>
-          )}
-
-          <h2 className="pixel" style={{ marginTop: '1.8rem' }}>
-            My entries ({registrations.length})
-          </h2>
-          {registrations.length ? (
-            <ul>
-              {registrations.map((r) => (
-                <li key={r.registration_id} style={{ marginBottom: '.45rem' }}>
-                  <Link to={`/events/${r.slug}`}>{r.title}</Link>
-                  {r.category ? ` · ${r.category}` : ''}
-                  {r.reference ? ` · ${r.reference}` : ''}
-                  {r.result_position && (
-                    <span
-                      className="badge"
-                      style={{ marginLeft: '.5rem', '--accent': '#ffd447' }}
-                    >
-                      {POSITION_LABELS[r.result_position]} (+{r.result_points}{' '}
-                      pts)
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>
-              No entries yet. <Link to="/#events">Pick an event</Link>.
-            </p>
-          )}
-
-          <div className="actions" style={{ justifyContent: 'flex-start' }}>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={handleLogout}
-            >
-              Sign out
-            </button>
-            <Link to="/#events" className="btn btn-yellow">
-              Browse events
-            </Link>
-          </div>
+          <CompleteProfileForm
+            user={user}
+            submitLabel={from ? 'SAVE & CONTINUE' : 'SAVE PROFILE'}
+            onSuccess={(updatedData) => {
+              onAuthSuccess(updatedData)
+              setFeedback('Player profile saved.')
+              redirectAfterAuth()
+            }}
+          />
         </div>
       </div>
+    )
+  }
+
+  if (user) {
+    return (
+      <PlayerProfileView
+        user={user}
+        registrations={registrations}
+        onAuthSuccess={onAuthSuccess}
+        onLogout={handleLogout}
+        initialFeedback={feedback}
+      />
     )
   }
 
@@ -222,8 +192,9 @@ export default function LoginPage({
         {mode === 'signup' ? 'New player' : 'Player sign in'}
       </h1>
       <p className="note">
-        Sign in with Google or email &amp; password to save your profile, event
-        entries, and leaderboard points.
+        {mode === 'signup'
+          ? 'Continue with Google to save your profile, event entries, and leaderboard points.'
+          : 'Sign in with Google or email & password to save your profile, event entries, and leaderboard points.'}
       </p>
 
       <div className="panel">
@@ -235,9 +206,14 @@ export default function LoginPage({
           loading={googleLoading}
         />
 
-        <div className="auth-divider">or</div>
+        {mode === 'login' && <div className="auth-divider">or</div>}
 
-        <div className="auth-tabs" role="tablist" aria-label="Auth mode">
+        <div
+          className="auth-tabs"
+          role="tablist"
+          aria-label="Auth mode"
+          style={mode === 'signup' ? { marginTop: '1.3rem', marginBottom: 0 } : undefined}
+        >
           <button
             type="button"
             className={`btn btn-sm ${mode === 'login' ? 'btn-yellow' : 'btn-ghost'}`}
@@ -260,78 +236,56 @@ export default function LoginPage({
           </button>
         </div>
 
-        <form onSubmit={handleEmailSubmit}>
-          {mode === 'signup' && (
+        {mode === 'login' && (
+          <form onSubmit={handleEmailSubmit} noValidate>
             <Field
-              id="auth-name"
-              label="Full name"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              id="auth-email"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              error={loginErrors.email}
+              onBlur={() => {
+                const nextTouched = { ...loginTouched, email: true }
+                setLoginTouched(nextTouched)
+                updateLoginValidation(email, password, nextTouched)
+              }}
+              onChange={(e) => {
+                const val = e.target.value
+                setEmail(val)
+                updateLoginValidation(val, password)
+              }}
             />
-          )}
 
-          <Field
-            id="auth-email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+            <Field
+              id="auth-password"
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              minLength={6}
+              error={loginErrors.password}
+              onBlur={() => {
+                const nextTouched = { ...loginTouched, password: true }
+                setLoginTouched(nextTouched)
+                updateLoginValidation(email, password, nextTouched)
+              }}
+              onChange={(e) => {
+                const val = e.target.value
+                setPassword(val)
+                updateLoginValidation(email, val)
+              }}
+            />
 
-          {mode === 'signup' && (
-            <>
-              <Field
-                id="auth-mobile"
-                label="Mobile number"
-                type="tel"
-                autoComplete="tel"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-              />
-              <div className="field">
-                <label htmlFor="auth-dept">
-                  Department<span aria-hidden="true"> *</span>
-                </label>
-                <select
-                  id="auth-dept"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  required
-                >
-                  {CET_DEPARTMENTS.map((d) => (
-                    <option key={d.code} value={d.code}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
-          )}
-
-          <Field
-            id="auth-password"
-            label="Password"
-            type="password"
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            value={password}
-            minLength={6}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-
-          <button
-            className="btn btn-yellow"
-            type="submit"
-            disabled={submitting || googleLoading}
-          >
-            {submitting
-              ? 'LOADING...'
-              : mode === 'signup'
-                ? 'CREATE PLAYER'
-                : 'PRESS START'}
-          </button>
-        </form>
+            <button
+              className="btn btn-yellow"
+              type="submit"
+              disabled={submitting || googleLoading}
+            >
+              {submitting ? 'LOADING...' : 'PRESS START'}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   )

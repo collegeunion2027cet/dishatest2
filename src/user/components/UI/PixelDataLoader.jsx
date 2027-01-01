@@ -1,8 +1,5 @@
-import PixelSprite from './PixelSprite.jsx'
-
 export default function PixelDataLoader({
   label = 'LOADING DATA',
-  sprite = 'coin',
   cards = 0,
   accent = '',
 }) {
@@ -15,10 +12,6 @@ export default function PixelDataLoader({
     >
       <div className="px-loader">
         <div className="px-loader-row">
-          <span className="px-loader-sprite" aria-hidden="true">
-            <PixelSprite name={sprite} size={30} />
-          </span>
-
           <div className="px-loader-copy">
             <div className="pixel px-loader-title">
               {label}

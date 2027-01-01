@@ -18,7 +18,7 @@ export const CET_DEPARTMENTS = [
   { code: 'AEI', label: 'Applied Electronics & Instrumentation (AEI)' },
   { code: 'IE', label: 'Industrial Engineering (IE)' },
   { code: 'ARCH', label: 'Architecture (ARCH)' },
-  { code: 'MCA', label: 'Master of Computer Applications (MCA)' },
+  { code: 'PG', label: 'Postgraduate (PG)' },
 ]
 
 export const POSITION_LABELS = {

@@ -7,10 +7,12 @@ import {
   clearEventResults,
   downloadRegistrationsExcel,
   fetchAdminEventDetail,
-  getEventHintBySlug,
+  setEventAllowCancel,
+  setEventCompleted,
+  setEventRegistrationStatus,
+  updateEventVenueAndSchedule,
 } from '../../shared/firebaseApi.js'
 import { navigate } from '../../shared/router.js'
-import PixelDataLoader from '../../user/components/UI/PixelDataLoader.jsx'
 
 function buildInitialPlacements(event, existingResults) {
   const defaults = {
@@ -42,6 +44,10 @@ export default function AdminEventDetailPage({ slug }) {
   const [placements, setPlacements] = useState(() =>
     buildInitialPlacements(null, []),
   )
+  const [venueInput, setVenueInput] = useState('')
+  const [dateInput, setDateInput] = useState('')
+  const [timeInput, setTimeInput] = useState('')
+  const [updatingMeta, setUpdatingMeta] = useState(false)
 
   const loadDetails = useCallback(async () => {
     try {
@@ -49,6 +55,11 @@ export default function AdminEventDetailPage({ slug }) {
       setError('')
       const payload = await fetchAdminEventDetail(slug)
       setData(payload)
+      setVenueInput(payload.event?.venue || '')
+      setDateInput(
+        payload.event?.date_announced ? payload.event?.event_date || '' : '',
+      )
+      setTimeInput(payload.event?.event_time || '')
       setPlacements(
         buildInitialPlacements(payload.event, payload.results || []),
       )
@@ -112,26 +123,111 @@ export default function AdminEventDetailPage({ slug }) {
     }
   }
 
+  const handleSaveVenue = async (e) => {
+    e.preventDefault()
+    try {
+      setUpdatingMeta(true)
+      setError('')
+      setFeedback('')
+      await updateEventVenueAndSchedule(slug, {
+        venue: venueInput,
+        event_date: dateInput,
+        event_time: timeInput,
+      })
+      setFeedback('Venue and schedule announced.')
+      await loadDetails()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUpdatingMeta(false)
+    }
+  }
+
+  const handleToggleRegistration = async () => {
+    const isClosed = data?.event?.registrationStatus === 'closed'
+    const nextStatus = isClosed ? 'open' : 'closed'
+    try {
+      setUpdatingMeta(true)
+      setError('')
+      setFeedback('')
+      await setEventRegistrationStatus(slug, nextStatus)
+      setFeedback(
+        nextStatus === 'closed'
+          ? 'Registration closed for this event.'
+          : 'Registration re-opened for this event.',
+      )
+      await loadDetails()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUpdatingMeta(false)
+    }
+  }
+
+  const handleToggleCancel = async () => {
+    const allowCancel = data?.event?.allow_cancel !== false
+    const nextAllow = !allowCancel
+    try {
+      setUpdatingMeta(true)
+      setError('')
+      setFeedback('')
+      await setEventAllowCancel(slug, nextAllow)
+      setFeedback(
+        nextAllow
+          ? 'Cancel registration re-opened for registered students.'
+          : 'Cancel registration closed. Registered students can no longer cancel.',
+      )
+      await loadDetails()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUpdatingMeta(false)
+    }
+  }
+
+  const handleToggleCompleted = async () => {
+    const isCompleted = Boolean(data?.event?.event_completed)
+    const nextCompleted = !isCompleted
+    try {
+      setUpdatingMeta(true)
+      setError('')
+      setFeedback('')
+      await setEventCompleted(slug, nextCompleted)
+      setFeedback(
+        nextCompleted
+          ? 'Event marked as completed. Registration and cancellation are closed.'
+          : 'Event marked as active again.',
+      )
+      await loadDetails()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUpdatingMeta(false)
+    }
+  }
+
   if (loading) {
-    const hint = getEventHintBySlug(slug)
     return (
-      <div className="wrap page" style={{ '--accent': hint.color }}>
-        <PixelDataLoader label="LOADING EVENT CONSOLE" sprite={hint.sprite} />
+      <div className="adm-wrap">
+        <div className="adm-loading" role="status">
+          <span className="adm-spinner" aria-hidden="true" />
+          Loading event details...
+        </div>
       </div>
     )
   }
 
   if (!data?.event) {
     return (
-      <div className="wrap page">
+      <div className="adm-wrap">
         <button
           type="button"
-          className="btn btn-ghost btn-sm"
+          className="adm-btn"
           onClick={() => navigate('/admin')}
         >
-          <ArrowLeft size={16} aria-hidden="true" /> Back to All Events
+          <ArrowLeft size={15} aria-hidden="true" /> Back to All Events
         </button>
-        <div className="alert-box err" style={{ marginTop: '1rem' }}>
+        <div className="adm-alert adm-alert-err" style={{ marginTop: '1rem' }}>
           {error || 'Event not found.'}
         </div>
       </div>
@@ -142,64 +238,202 @@ export default function AdminEventDetailPage({ slug }) {
   const cat = categoryById(event.category)
 
   return (
-    <div className="wrap page" style={{ '--accent': cat.color }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          marginBottom: '1.5rem',
-        }}
-      >
+    <div className="adm-wrap">
+      <div className="adm-detail-bar">
         <button
           type="button"
-          className="btn btn-ghost btn-sm"
+          className="adm-btn"
           onClick={() => navigate('/admin')}
         >
-          <ArrowLeft size={16} aria-hidden="true" /> Back to All Events
+          <ArrowLeft size={15} aria-hidden="true" /> Back to All Events
         </button>
 
         <button
           type="button"
-          className="btn btn-yellow btn-sm"
+          className="adm-btn adm-btn-primary"
           onClick={() => downloadRegistrationsExcel(event.slug, registrations)}
         >
-          <Download size={16} aria-hidden="true" /> Download Excel (.xlsx) (
+          <Download size={15} aria-hidden="true" /> Download Excel (.xlsx) (
           {registrations.length})
         </button>
       </div>
 
-      {error && <div className="alert-box err">{error}</div>}
-      {feedback && <div className="alert-box ok">{feedback}</div>}
+      {error && <div className="adm-alert adm-alert-err">{error}</div>}
+      {feedback && <div className="adm-alert adm-alert-ok">{feedback}</div>}
 
-      <div className="panel" style={{ marginBottom: '1.5rem' }}>
-        <span className="badge">{cat.label}</span>
-        <h1 className="pixel" style={{ marginTop: '.8rem' }}>
-          {event.title}
-        </h1>
-        <p style={{ margin: 0, color: 'var(--muted)' }}>
-          {event.event_date} &bull; {event.venue} &bull;{' '}
-          {event.participation_type}
+      <div className="adm-panel" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
+          <span className="adm-badge">{cat.label}</span>
+          <span
+            className={`adm-badge ${
+              event.registrationStatus === 'closed'
+                ? 'adm-badge-red'
+                : 'adm-badge-green'
+            }`}
+          >
+            {event.registrationStatus === 'closed'
+              ? 'Registration Closed'
+              : 'Registration Open'}
+          </span>
+          <span
+            className={`adm-badge ${
+              event.allow_cancel === false ? 'adm-badge-red' : 'adm-badge-green'
+            }`}
+          >
+            {event.allow_cancel === false
+              ? 'Cancel Closed'
+              : 'Cancel Open'}
+          </span>
+          {event.event_completed && (
+            <span className="adm-badge adm-badge-green">Event Completed</span>
+          )}
+          <span
+            className={`adm-badge ${
+              results.length > 0 ? 'adm-badge-green' : 'adm-badge-amber'
+            }`}
+          >
+            {results.length > 0 ? 'Results Announced' : 'Results Pending'}
+          </span>
+        </div>
+        <h1 className="adm-title">{event.title}</h1>
+        <p className="adm-subtitle">
+          {event.event_date || 'Date TBA'}
+          {event.event_time ? ` · ${event.event_time}` : ''} &bull;{' '}
+          {event.venue || 'Venue TBA'} &bull; {event.participation_type}
         </p>
       </div>
 
-      <div className="detail">
-        <div className="panel">
-          <div className="panel-head">
-            <h2 className="pixel" style={{ margin: 0 }}>
+      <div className="adm-controls-grid">
+        <form className="adm-panel" onSubmit={handleSaveVenue}>
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">Announce Venue &amp; Schedule</h2>
+            {event.venue_announced && (
+              <span className="adm-badge adm-badge-green">Announced</span>
+            )}
+          </div>
+          <div className="adm-venue-fields">
+            <div className="adm-field" style={{ marginBottom: 0 }}>
+              <label htmlFor="adm-venue-input">Venue *</label>
+              <input
+                id="adm-venue-input"
+                type="text"
+                placeholder="e.g. CET Main Ground"
+                value={venueInput}
+                onChange={(e) => setVenueInput(e.target.value)}
+                required
+              />
+            </div>
+            <div className="adm-field" style={{ marginBottom: 0 }}>
+              <label htmlFor="adm-date-input">Date (Optional)</label>
+              <input
+                id="adm-date-input"
+                type="text"
+                placeholder="e.g. 18 Jan 2027"
+                value={dateInput}
+                onChange={(e) => setDateInput(e.target.value)}
+              />
+            </div>
+            <div className="adm-field" style={{ marginBottom: 0 }}>
+              <label htmlFor="adm-time-input">Time (Optional)</label>
+              <input
+                id="adm-time-input"
+                type="text"
+                placeholder="e.g. 10:00 AM"
+                value={timeInput}
+                onChange={(e) => setTimeInput(e.target.value)}
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="adm-btn adm-btn-primary"
+            disabled={updatingMeta}
+          >
+            {updatingMeta ? 'Saving...' : 'Announce Venue'}
+          </button>
+        </form>
+
+        <div className="adm-panel" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+          <div>
+            <div className="adm-panel-head">
+              <h2 className="adm-panel-title">Registration Control</h2>
+            </div>
+            <p className="adm-subtitle" style={{ margin: 0 }}>
+              {event.registrationStatus === 'closed'
+                ? 'Registration is closed. Students cannot submit new entries.'
+                : 'Registration is open for new entries.'}
+              <br />
+              {event.allow_cancel === false
+                ? 'Cancellation is closed. Registered students cannot cancel.'
+                : 'Registered students can cancel their entries.'}
+            </p>
+          </div>
+          <div style={{ display: 'grid', gap: '0.55rem' }}>
+            <button
+              type="button"
+              className={`adm-btn adm-btn-block ${
+                event.registrationStatus === 'closed'
+                  ? 'adm-btn-primary'
+                  : 'adm-btn-danger'
+              }`}
+              disabled={updatingMeta}
+              onClick={handleToggleRegistration}
+            >
+              {updatingMeta
+                ? 'Updating...'
+                : event.registrationStatus === 'closed'
+                  ? 'Re-open Registration'
+                  : 'Close Registration'}
+            </button>
+            <button
+              type="button"
+              className={`adm-btn adm-btn-block ${
+                event.allow_cancel === false
+                  ? 'adm-btn-primary'
+                  : 'adm-btn-danger'
+              }`}
+              disabled={updatingMeta}
+              onClick={handleToggleCancel}
+            >
+              {updatingMeta
+                ? 'Updating...'
+                : event.allow_cancel === false
+                  ? 'Re-open Cancel Registration'
+                  : 'Close Cancel Registration'}
+            </button>
+            <button
+              type="button"
+              className={`adm-btn adm-btn-block ${
+                event.event_completed ? '' : 'adm-btn-primary'
+              }`}
+              disabled={updatingMeta}
+              onClick={handleToggleCompleted}
+            >
+              {updatingMeta
+                ? 'Updating...'
+                : event.event_completed
+                  ? 'Undo Event Completed'
+                  : 'Mark Event Completed'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="adm-detail-grid">
+        <div className="adm-panel">
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">
               Registered Students ({registrations.length})
             </h2>
           </div>
 
           {registrations.length === 0 ? (
-            <p className="lead" style={{ margin: 0 }}>
+            <p className="adm-subtitle" style={{ margin: 0 }}>
               No students have registered for {event.title} yet.
             </p>
           ) : (
-            <div className="table-wrap">
-              <table className="px-table">
+            <div className="adm-table-wrap">
+              <table className="adm-table">
                 <thead>
                   <tr>
                     <th>#</th>
@@ -217,19 +451,20 @@ export default function AdminEventDetailPage({ slug }) {
                       <td>
                         <strong>{student.name}</strong>
                         {student.team_name && (
-                          <div
-                            style={{ fontSize: '.82rem', color: 'var(--muted)' }}
-                          >
+                          <div className="adm-sub-line">
                             Team: {student.team_name}
+                          </div>
+                        )}
+                        {student.members?.length > 0 && (
+                          <div className="adm-sub-line">
+                            Members: {student.members.map((m) => m.name).join(', ')}
                           </div>
                         )}
                       </td>
                       <td>{student.email}</td>
                       <td>{student.mobile}</td>
                       <td>{student.department}</td>
-                      <td style={{ fontSize: '.82rem', color: 'var(--orange)' }}>
-                        {student.reference || '—'}
-                      </td>
+                      <td className="adm-ref">{student.reference || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -238,47 +473,28 @@ export default function AdminEventDetailPage({ slug }) {
           )}
         </div>
 
-        <aside className="panel facts">
-          <h2
-            className="pixel"
-            style={{ margin: 0, fontSize: '.9rem', color: 'var(--yellow)' }}
-          >
-            Award Points &amp; Results
-          </h2>
-          <p style={{ margin: 0, color: 'var(--muted)', fontSize: '.9rem' }}>
-            Select winners and specify the individual points and department
-            points awarded. Both leaderboards sum these totals across events.
+        <aside className="adm-panel">
+          <div className="adm-panel-head">
+            <h2 className="adm-panel-title">Award Points &amp; Results</h2>
+          </div>
+          <p className="adm-subtitle" style={{ margin: '0 0 1rem' }}>
+            Select winners and assign individual &amp; department points.
           </p>
 
           {registrations.length === 0 ? (
-            <div className="alert-box" style={{ marginBottom: 0 }}>
+            <div className="adm-alert" style={{ marginBottom: 0 }}>
               At least one registered student is required before announcing
               winners.
             </div>
           ) : (
             <form onSubmit={handleAnnounceResults}>
               {placements.map((slot) => (
-                <div
-                  key={slot.position}
-                  style={{
-                    padding: '.85rem',
-                    marginBottom: '1rem',
-                    background: 'var(--navy)',
-                    border: '2px solid #2b3a6b',
-                  }}
-                >
-                  <div
-                    className="pixel"
-                    style={{
-                      fontSize: '.7rem',
-                      color: 'var(--green)',
-                      marginBottom: '.65rem',
-                    }}
-                  >
+                <div key={slot.position} className="adm-slot-card">
+                  <div className="adm-slot-title">
                     {POSITION_LABELS[slot.position]}
                   </div>
 
-                  <div className="field" style={{ marginBottom: '.7rem' }}>
+                  <div className="adm-field">
                     <label htmlFor={`winner-${slot.position}`}>
                       Winner{slot.position === 1 ? ' *' : ' (Optional)'}
                     </label>
@@ -307,9 +523,9 @@ export default function AdminEventDetailPage({ slug }) {
                     </select>
                   </div>
 
-                  <div className="field" style={{ marginBottom: '.7rem' }}>
+                  <div className="adm-field">
                     <label htmlFor={`dept-${slot.position}`}>
-                      Respective Department
+                      Department
                     </label>
                     <select
                       id={`dept-${slot.position}`}
@@ -330,14 +546,8 @@ export default function AdminEventDetailPage({ slug }) {
                     </select>
                   </div>
 
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1fr 1fr',
-                      gap: '.6rem',
-                    }}
-                  >
-                    <div className="field" style={{ marginBottom: 0 }}>
+                  <div className="adm-two-col">
+                    <div className="adm-field" style={{ marginBottom: 0 }}>
                       <label htmlFor={`ind-pts-${slot.position}`}>
                         Individual Pts
                       </label>
@@ -357,7 +567,7 @@ export default function AdminEventDetailPage({ slug }) {
                       />
                     </div>
 
-                    <div className="field" style={{ marginBottom: 0 }}>
+                    <div className="adm-field" style={{ marginBottom: 0 }}>
                       <label htmlFor={`dept-pts-${slot.position}`}>
                         Dept Pts
                       </label>
@@ -380,22 +590,22 @@ export default function AdminEventDetailPage({ slug }) {
                 </div>
               ))}
 
-              <div style={{ display: 'grid', gap: '.7rem' }}>
+              <div style={{ display: 'grid', gap: '0.55rem' }}>
                 <button
                   type="submit"
-                  className="btn btn-yellow"
+                  className="adm-btn adm-btn-primary adm-btn-block"
                   disabled={saving}
                 >
-                  {saving ? 'PUBLISHING...' : 'ANNOUNCE RESULTS'}
+                  {saving ? 'Publishing...' : 'Announce Results'}
                 </button>
                 {results.length > 0 && (
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="adm-btn adm-btn-danger adm-btn-block"
                     disabled={saving}
                     onClick={handleClearResults}
                   >
-                    CLEAR RESULTS
+                    Clear Results
                   </button>
                 )}
               </div>
@@ -403,40 +613,25 @@ export default function AdminEventDetailPage({ slug }) {
           )}
 
           {results.length > 0 && (
-            <div style={{ marginTop: '.8rem' }}>
-              <h3
-                className="pixel"
-                style={{ fontSize: '.75rem', color: 'var(--green)' }}
-              >
-                Published Winners
-              </h3>
-              <div className="podium-list">
+            <div style={{ marginTop: '1.25rem' }}>
+              <h3 className="adm-slot-title">Published Winners</h3>
+              <div className="adm-winners">
                 {results.map((winner) => (
-                  <div key={winner.position} className="podium-row">
+                  <div key={winner.position} className="adm-winner-row">
                     <div>
-                      <span className="badge">
+                      <span className="adm-badge">
                         {POSITION_LABELS[winner.position]}
                       </span>
-                      <div style={{ marginTop: '.35rem', fontWeight: 700 }}>
+                      <div style={{ marginTop: '0.3rem', fontWeight: 600 }}>
                         {winner.name}
                       </div>
-                      <div style={{ fontSize: '.85rem', color: 'var(--muted)' }}>
+                      <div className="adm-sub-line">
                         Dept: {winner.department}
                       </div>
                     </div>
-                    <div
-                      style={{
-                        textAlign: 'right',
-                        fontSize: '.78rem',
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      <div className="pixel" style={{ fontSize: '.65rem', color: 'var(--yellow)' }}>
-                        +{winner.individual_points} IND
-                      </div>
-                      <div className="pixel" style={{ fontSize: '.65rem', color: 'var(--green)' }}>
-                        +{winner.department_points} DEPT
-                      </div>
+                    <div className="adm-winner-pts">
+                      <strong>+{winner.individual_points} IND</strong>
+                      <span>+{winner.department_points} DEPT</span>
                     </div>
                   </div>
                 ))}

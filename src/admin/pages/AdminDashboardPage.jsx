@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { categories } from '../../shared/categories.js'
 import { fetchAdminEvents } from '../../shared/firebaseApi.js'
-import CategoryNavigation from '../../user/components/CategoryNavigation/CategoryNavigation.jsx'
-import PixelDataLoader from '../../user/components/UI/PixelDataLoader.jsx'
 import AdminEventCard from '../components/AdminEventCard.jsx'
 
 export default function AdminDashboardPage() {
   const [events, setEvents] = useState([])
   const [selectedCategory, setSelectedCategory] = useState('')
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -44,45 +43,101 @@ export default function AdminDashboardPage() {
     counts[ev.category] = (counts[ev.category] || 0) + 1
   }
 
+  const q = search.trim().toLowerCase()
+  const filteredEvents = events.filter((ev) => {
+    if (selectedCategory && ev.category !== selectedCategory) return false
+    if (!q) return true
+    return (
+      String(ev.title || '').toLowerCase().includes(q) ||
+      String(ev.slug || '').toLowerCase().includes(q) ||
+      String(ev.venue || '').toLowerCase().includes(q)
+    )
+  })
+
   const visibleCategories = selectedCategory
     ? categories.filter((c) => c.id === selectedCategory)
     : categories
 
   return (
-    <div className="wrap page">
-      <p className="kicker pixel">ORGANIZER OPERATIONS</p>
-      <h1 className="pixel">Admin Console</h1>
-      <p className="note">
-        {events.length} Events &bull; {totalRegistrations} Registrations &bull;{' '}
-        {announcedCount} Results Announced
+    <div className="adm-wrap">
+      <p className="adm-eyebrow">Organizer Operations</p>
+      <h1 className="adm-title">Admin Console</h1>
+      <p className="adm-subtitle">
+        Manage registrations, export Excel sheets, and publish event results.
       </p>
 
-      {error && <div className="alert-box err">{error}</div>}
+      <div className="adm-stats">
+        <div className="adm-stat-card">
+          <div className="adm-stat-label">Total Events</div>
+          <div className="adm-stat-value">{events.length}</div>
+        </div>
+        <div className="adm-stat-card">
+          <div className="adm-stat-label">Registrations</div>
+          <div className="adm-stat-value">{totalRegistrations}</div>
+        </div>
+        <div className="adm-stat-card">
+          <div className="adm-stat-label">Results Announced</div>
+          <div className="adm-stat-value">{announcedCount}</div>
+        </div>
+      </div>
 
-      <div style={{ margin: '1.5rem 0' }}>
-        <CategoryNavigation
-          active={selectedCategory}
-          onSelect={setSelectedCategory}
-          counts={counts}
-          totalCount={events.length}
+      {error && <div className="adm-alert adm-alert-err">{error}</div>}
+
+      <div className="adm-toolbar">
+        <input
+          type="search"
+          className="adm-search"
+          placeholder="Search events by name or venue..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search events"
         />
+
+        <div className="adm-pills" role="tablist" aria-label="Filter by category">
+          <button
+            type="button"
+            className={`adm-pill ${selectedCategory === '' ? 'is-active' : ''}`}
+            onClick={() => setSelectedCategory('')}
+          >
+            All ({events.length})
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className={`adm-pill ${selectedCategory === cat.id ? 'is-active' : ''}`}
+              onClick={() => setSelectedCategory(cat.id)}
+            >
+              {cat.label} ({counts[cat.id] || 0})
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
-        <PixelDataLoader label="LOADING ADMIN EVENTS" sprite="chip" />
+        <div className="adm-loading" role="status">
+          <span className="adm-spinner" aria-hidden="true" />
+          Loading events...
+        </div>
+      ) : filteredEvents.length === 0 ? (
+        <div className="adm-panel" style={{ color: 'var(--muted)' }}>
+          No matching events found.
+        </div>
       ) : (
         visibleCategories.map((cat) => {
-          const categoryEvents = events.filter((ev) => ev.category === cat.id)
+          const categoryEvents = filteredEvents.filter(
+            (ev) => ev.category === cat.id,
+          )
           if (!categoryEvents.length) return null
           return (
-            <section
-              key={cat.id}
-              style={{ marginBottom: '2.8rem', '--accent': cat.color }}
-            >
-              <h2 className="pixel" style={{ color: cat.color, marginBottom: '1.2rem' }}>
-                {cat.label} ({categoryEvents.length})
+            <section key={cat.id} className="adm-section">
+              <h2 className="adm-section-title">
+                {cat.label}
+                <span className="adm-section-count">
+                  ({categoryEvents.length})
+                </span>
               </h2>
-              <ul className="grid">
+              <ul className="adm-grid">
                 {categoryEvents.map((event) => (
                   <li key={event.id}>
                     <AdminEventCard event={event} />

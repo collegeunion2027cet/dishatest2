@@ -75,9 +75,4 @@ export function useTitle(title) {
   }, [title])
 }
 
-export const validators = {
-  name: (v) => (String(v || '').trim().length >= 2 ? '' : 'Enter a name with at least 2 characters.'),
-  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()) ? '' : 'Enter a valid email, like player@example.com.'),
-  phone: (v) => (/^[+\d\s-]{8,15}$/.test(String(v || '').trim()) ? '' : 'Enter a valid 10-digit mobile number.'),
-  required: (v) => (String(v || '').trim() ? '' : 'This field is required.'),
-}
+export { validators } from './validators.js'

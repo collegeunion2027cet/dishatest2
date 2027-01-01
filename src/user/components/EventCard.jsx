@@ -41,7 +41,11 @@ function EventCard({ event }) {
           >
             Guidelines
           </Link>
-          {event.is_registered ? (
+          {event.event_completed ? (
+            <button type="button" className="btn btn-sm" disabled>
+              Completed
+            </button>
+          ) : event.is_registered ? (
             <Link
               to={`/events/${event.slug}`}
               className="btn btn-yellow btn-sm"

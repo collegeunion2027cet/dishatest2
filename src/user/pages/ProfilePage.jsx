@@ -97,7 +97,7 @@ export default function ProfilePage({
 
           {!user.profile_completed && (
             <div className="alert">
-              Complete your mobile number and CET department to register for events.
+              Complete your mobile number, CET department, and password to register for events.
             </div>
           )}
 
@@ -142,65 +142,67 @@ export default function ProfilePage({
           )}
         </div>
 
-        <div className="panel">
-          <div className="panel-header">
-            <h2 className="panel-title">Registered Events</h2>
-            <span className="panel-tag">{registrations.length}</span>
-          </div>
+        {user.profile_completed && (
+          <div className="panel">
+            <div className="panel-header">
+              <h2 className="panel-title">Registered Events</h2>
+              <span className="panel-tag">{registrations.length}</span>
+            </div>
 
-          {registrations.length === 0 ? (
-            <div className="empty-state">
-              <p style={{ margin: '0 0 14px' }}>You haven&apos;t registered for any events yet.</p>
-              <button type="button" className="btn btn-sm" onClick={() => navigate('/')}>
-                Browse Events
-              </button>
-            </div>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Event</th>
-                    <th>Category</th>
-                    <th>Result</th>
-                    <th className="num-col">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {registrations.map((reg) => (
-                    <tr key={reg.registration_id}>
-                      <td>
-                        <strong>{reg.title}</strong>
-                        <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                          {reg.event_date} &bull; {reg.venue}
-                        </div>
-                      </td>
-                      <td>{reg.category}</td>
-                      <td>
-                        {reg.result_position ? (
-                          <span className="badge badge-solid">
-                            {POSITION_LABELS[reg.result_position]} (+{reg.result_points} pts)
-                          </span>
-                        ) : (
-                          <span>Registered</span>
-                        )}
-                      </td>
-                      <td className="num-col">
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => navigate(`/events/${reg.slug}`)}
-                        >
-                          Open
-                        </button>
-                      </td>
+            {registrations.length === 0 ? (
+              <div className="empty-state">
+                <p style={{ margin: '0 0 14px' }}>You haven&apos;t registered for any events yet.</p>
+                <button type="button" className="btn btn-sm" onClick={() => navigate('/')}>
+                  Browse Events
+                </button>
+              </div>
+            ) : (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Event</th>
+                      <th>Category</th>
+                      <th>Result</th>
+                      <th className="num-col">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                  </thead>
+                  <tbody>
+                    {registrations.map((reg) => (
+                      <tr key={reg.registration_id}>
+                        <td>
+                          <strong>{reg.title}</strong>
+                          <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                            {reg.event_date} &bull; {reg.venue}
+                          </div>
+                        </td>
+                        <td>{reg.category}</td>
+                        <td>
+                          {reg.result_position ? (
+                            <span className="badge badge-solid">
+                              {POSITION_LABELS[reg.result_position]} (+{reg.result_points} pts)
+                            </span>
+                          ) : (
+                            <span>Registered</span>
+                          )}
+                        </td>
+                        <td className="num-col">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => navigate(`/events/${reg.slug}`)}
+                          >
+                            Open
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

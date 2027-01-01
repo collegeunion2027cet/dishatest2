@@ -1,4 +1,4 @@
-export const SEED_VERSION = 'disha-27-rulebook-v18'
+export const SEED_VERSION = 'disha-27-rulebook-v19'
 
 // Previous placeholder slugs and combined literary slugs replaced by the official rulebook + spreadsheet events
 export const LEGACY_PLACEHOLDER_SLUGS = [
@@ -225,6 +225,7 @@ export const SEED_EVENTS = [
     venue: 'Indoor Stadium',
     event_date: 'To be announced',
     participation_type: 'Individual / Doubles',
+    teamSize: { min: 1, max: 2 },
     points_first: 10,
     points_second: 6,
     points_third: 4,
@@ -307,6 +308,7 @@ export const SEED_EVENTS = [
     venue: 'Indoor Complex / Common Room',
     event_date: 'To be announced',
     participation_type: 'Individual / Pair',
+    teamSize: { min: 1, max: 2 },
     points_first: 10,
     points_second: 6,
     points_third: 4,
@@ -603,7 +605,7 @@ export const SEED_EVENTS = [
     venue: 'Submission via Mentors',
     event_date: 'To be announced',
     participation_type: 'Team (1/Dept)',
-    teamSize: { min: 2, max: 15 },
+    teamSize: { min: 1, max: 15 },
     points_first: 10,
     points_second: 6,
     points_third: 4,

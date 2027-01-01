@@ -59,6 +59,9 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
   }, [slug, user?.id])
 
   const handleUnregister = async () => {
+    if (!window.confirm(`Cancel your registration for ${event?.name || 'this event'}?`)) {
+      return
+    }
     try {
       setSubmitting(true)
       setError('')
@@ -171,9 +174,11 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
               <span className="pixel ev-cat-tag">{cat.label}</span>
             </div>
 
-            <span className={`ev-status-chip pixel is-${status}`}>
+            <span className={`ev-status-chip pixel is-${event.event_completed ? 'closed' : status}`}>
               <i aria-hidden="true" />
-              REG: {STATUS_LABEL[status] ?? 'OPEN'}
+              {event.event_completed
+                ? 'EVENT COMPLETED'
+                : `REG: ${STATUS_LABEL[status] ?? 'OPEN'}`}
             </span>
           </div>
 
@@ -182,6 +187,23 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
           <p className="ev-lead">
             {event.fullDescription ?? event.description}
           </p>
+
+          {(event.venue_announced || event.date_announced) && (
+            <div className="alert-box ok" style={{ marginBottom: '1rem' }}>
+              {event.venue_announced && (
+                <span>
+                  <strong>Venue Announced:</strong> {event.venue}
+                </span>
+              )}
+              {event.date_announced && (
+                <span>
+                  {event.venue_announced ? ' · ' : ''}
+                  <strong>Date:</strong> {event.event_date}
+                  {event.event_time ? ` (${event.event_time})` : ''}
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="ev-hero-footer">
             <div className="ev-hud-stat">
@@ -201,15 +223,31 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
                         : ''}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost ev-inline-cta"
-                    disabled={submitting}
-                    onClick={handleUnregister}
-                  >
-                    {submitting ? 'UPDATING...' : 'CANCEL REGISTRATION'}
-                  </button>
+                  {!event.event_completed && event.allow_cancel !== false ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost ev-inline-cta"
+                      disabled={submitting}
+                      onClick={handleUnregister}
+                    >
+                      {submitting ? 'UPDATING...' : 'CANCEL REGISTRATION'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn ev-inline-cta"
+                      disabled
+                    >
+                      {event.event_completed
+                        ? 'EVENT COMPLETED'
+                        : 'CANCELLATION CLOSED'}
+                    </button>
+                  )}
                 </>
+              ) : event.event_completed ? (
+                <button type="button" className="btn ev-inline-cta" disabled>
+                  EVENT COMPLETED
+                </button>
               ) : status === 'open' ? (
                 <Link
                   to={`/register/${event.slug}`}

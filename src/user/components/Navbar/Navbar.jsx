@@ -66,7 +66,7 @@ export default function Navbar({ user }) {
               )}
             </Link>
           ))}
-          <Link to="/login" className="btn btn-yellow btn-sm">
+          <Link to={user ? '/profile' : '/login'} className="btn btn-yellow btn-sm">
             <User size={16} aria-hidden="true" />
             {user ? user.name?.split(' ')[0] || 'Player' : 'Login / Register'}
           </Link>

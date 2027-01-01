@@ -7,6 +7,7 @@ import {
   getEventHintBySlug,
   loginWithGoogle,
   registerForEvent,
+  unregisterFromEvent,
 } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
 import GoogleSignInButton from '../components/GoogleSignInButton.jsx'
@@ -162,10 +163,36 @@ function RegisterFlow({ slug, user, onAuthSuccess, onRegistrationChanged }) {
               <Link to={`/events/${event.slug}`} className="btn btn-yellow">
                 Event details
               </Link>
-              <Link to="/#events" className="btn btn-ghost">
-                More events
-              </Link>
+              {event.allow_cancel !== false ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!window.confirm(`Cancel your registration for ${event.name}?`)) return
+                    try {
+                      setBusy(true)
+                      setError('')
+                      await unregisterFromEvent(slug, user.id)
+                      const updated = await fetchEventDetail(slug, user.id)
+                      setEvent(updated)
+                      await onRegistrationChanged?.()
+                    } catch (err) {
+                      setError(err.message)
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  {busy ? 'CANCELLING...' : 'Cancel registration'}
+                </button>
+              ) : (
+                <button type="button" className="btn" disabled>
+                  Cancellation closed
+                </button>
+              )}
             </div>
+            {error && <div className="alert-box err" style={{ marginTop: '1rem' }}>{error}</div>}
           </div>
         ) : (
           <>
@@ -185,23 +212,43 @@ function RegisterFlow({ slug, user, onAuthSuccess, onRegistrationChanged }) {
               <>
                 <h2 className="pixel">Check your details</h2>
                 <dl className="review">
-                  {draft.teamName && (
-                    <div className="row">
-                      <dt>Team name</dt>
-                      <dd>{draft.teamName}</dd>
-                    </div>
-                  )}
-                  {Object.entries(draft.participant).map(([k, v]) => (
-                    <div key={k} className="row">
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
+                  {draft.metaDisplay?.map((item) => (
+                    <div key={item.label} className="row">
+                      <dt>{item.label}</dt>
+                      <dd>{item.value}</dd>
                     </div>
                   ))}
+                  <div className="row">
+                    <dt>Name</dt>
+                    <dd>{draft.participant.name}</dd>
+                  </div>
+                  <div className="row">
+                    <dt>Email</dt>
+                    <dd>{draft.participant.email}</dd>
+                  </div>
+                  <div className="row">
+                    <dt>Mobile</dt>
+                    <dd>{draft.participant.phone}</dd>
+                  </div>
+                  <div className="row">
+                    <dt>Department</dt>
+                    <dd>{draft.participant.department}</dd>
+                  </div>
+                  {draft.playerFieldKey &&
+                    draft.participant.meta?.[draft.playerFieldKey] && (
+                      <div className="row">
+                        <dt>{draft.playerFieldLabel}</dt>
+                        <dd>{draft.participant.meta[draft.playerFieldKey]}</dd>
+                      </div>
+                    )}
                   {draft.members?.map((m, i) => (
-                    <div key={m.email} className="row">
+                    <div key={m.email || i} className="row">
                       <dt>Player {i + 2}</dt>
                       <dd>
                         {m.name} ({m.email})
+                        {draft.playerFieldKey && m.meta?.[draft.playerFieldKey]
+                          ? ` — ${m.meta[draft.playerFieldKey]}`
+                          : ''}
                       </dd>
                     </div>
                   ))}

@@ -1,9 +1,14 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  linkWithCredential,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
   updateProfile,
 } from 'firebase/auth'
 import {
@@ -26,8 +31,8 @@ import {
   SEED_EVENTS,
   SEED_VERSION,
 } from './seedEvents.js'
+import { validators } from './validators.js'
 
-const VALID_DEPT_CODES = new Set(CET_DEPARTMENTS.map((d) => d.code))
 const pendingUserInit = new Map()
 let seedPromise = null
 const SEED_BY_SLUG = new Map(
@@ -54,6 +59,14 @@ function mergeSeedEvent(row) {
     ...row,
     ...seed,
     id: slug,
+    venue: row.venue_announced ? row.venue : (row.venue || seed.venue),
+    event_date: row.date_announced ? row.event_date : (row.event_date || seed.event_date),
+    event_time: row.event_time ?? seed.event_time ?? '',
+    venue_announced: Boolean(row.venue_announced),
+    date_announced: Boolean(row.date_announced),
+    registrationStatus: row.registrationStatus || seed.registrationStatus || 'open',
+    allow_cancel: row.allow_cancel !== false,
+    event_completed: Boolean(row.event_completed),
   }
 }
 
@@ -66,6 +79,8 @@ function formatFirebaseError(err) {
       return 'An account with this email already exists.'
     case 'auth/weak-password':
       return 'Password must be at least 6 characters.'
+    case 'auth/requires-recent-login':
+      return 'Please sign out and sign in again with Google to set your password.'
     case 'auth/invalid-credential':
     case 'auth/user-not-found':
     case 'auth/wrong-password':
@@ -94,24 +109,25 @@ function formatFirebaseError(err) {
 export function isProfileComplete(user) {
   if (!user) return false
   return Boolean(
-    user.name &&
-      String(user.name).trim().length >= 2 &&
-      user.mobile &&
-      /^[+\d\s-]{8,15}$/.test(String(user.mobile).trim()) &&
-      user.department &&
-      VALID_DEPT_CODES.has(String(user.department).trim().toUpperCase()),
+    !validators.name(user.name) &&
+      !validators.phone(user.mobile) &&
+      !validators.department(user.department),
   )
 }
 
 function normalizeUserDoc(uid, data, firebaseUser = null) {
+  const activeFirebaseUser = firebaseUser || auth.currentUser
   const name = String(
-    data?.name || firebaseUser?.displayName || 'CET Student',
+    data?.name || activeFirebaseUser?.displayName || 'CET Student',
   ).trim()
-  const email = String(data?.email || firebaseUser?.email || '')
+  const email = String(data?.email || activeFirebaseUser?.email || '')
     .trim()
     .toLowerCase()
   const mobile = String(data?.mobile || '').trim()
   const department = String(data?.department || '').trim().toUpperCase()
+  const has_password = Boolean(
+    activeFirebaseUser?.providerData?.some((p) => p.providerId === 'password'),
+  )
 
   const user = {
     id: uid,
@@ -119,7 +135,8 @@ function normalizeUserDoc(uid, data, firebaseUser = null) {
     email,
     mobile,
     department,
-    photo_url: data?.photo_url || firebaseUser?.photoURL || '',
+    has_password,
+    photo_url: data?.photo_url || activeFirebaseUser?.photoURL || '',
     auth_provider: data?.auth_provider || 'password',
     created_at: data?.created_at || new Date().toISOString(),
   }
@@ -237,7 +254,8 @@ function serializeEvent(row, registeredSlugs = new Set(), resultsMap = new Map()
   const cat = categoryById(categoryId)
   const isTeam =
     row.eventType === 'team' ||
-    String(row.participation_type || '').toLowerCase().includes('team')
+    Boolean(row.teamSize && Number(row.teamSize.max) > 1) ||
+    /team|doubles|pair/i.test(String(row.participation_type || ''))
   const points = {
     first: Number(row.points_first ?? 10),
     second: Number(row.points_second ?? 6),
@@ -260,7 +278,10 @@ function serializeEvent(row, registeredSlugs = new Set(), resultsMap = new Map()
     rules: Array.isArray(row.rules) ? row.rules : [],
     judgingCriteria: Array.isArray(row.judgingCriteria) ? row.judgingCriteria : [],
     venue: row.venue,
+    venue_announced: Boolean(row.venue_announced),
     event_date: row.event_date,
+    date_announced: Boolean(row.date_announced),
+    event_time: row.event_time || '',
     date: row.date,
     time: row.time,
     participation_type: row.participation_type,
@@ -273,6 +294,8 @@ function serializeEvent(row, registeredSlugs = new Set(), resultsMap = new Map()
       `1st: ${points.first} pts • 2nd: ${points.second} pts • 3rd: ${points.third} pts`,
     keywords: row.keywords || [cat.label, row.category, isTeam ? 'team' : 'solo', row.venue],
     registrationStatus: row.registrationStatus || 'open',
+    allow_cancel: row.allow_cancel !== false,
+    event_completed: Boolean(row.event_completed),
     points,
     contact: row.contact || undefined,
     coordinators:
@@ -356,9 +379,21 @@ async function buildUserProfilePayload(user) {
         slug: reg.event_slug,
         title: ev?.title || ev?.name || reg.event_slug,
         category: cat.label,
+        category_color: cat.color || '',
+        event_type: ev?.eventType || (reg.team_name ? 'team' : 'individual'),
+        allow_cancel: ev?.allow_cancel !== false,
+        event_completed: Boolean(ev?.event_completed),
         venue: ev?.venue || '',
         event_date: ev?.event_date || '',
+        event_time: ev?.event_time || '',
+        mobile: reg.mobile || user.mobile || '',
+        department: reg.department || user.department || '',
+        college: reg.college || 'College of Engineering Trivandrum',
+        year: reg.year || '',
         team_name: reg.team_name || '',
+        event_meta: reg.event_meta && typeof reg.event_meta === 'object' ? reg.event_meta : {},
+        leader_meta: reg.leader_meta && typeof reg.leader_meta === 'object' ? reg.leader_meta : {},
+        members: Array.isArray(reg.members) ? reg.members : [],
         result_position: res?.position ?? null,
         result_points: res?.points ?? null,
         result_department_points: res?.department_points ?? null,
@@ -419,21 +454,16 @@ export async function signupWithEmail({ name, email, mobile, department, passwor
   const cleanDept = String(department || '').trim().toUpperCase()
   const cleanPassword = String(password || '')
 
-  if (cleanName.length < 2) {
-    throw new Error('Please enter your full name.')
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    throw new Error('Please enter a valid email address.')
-  }
-  if (!/^[+\d\s-]{8,15}$/.test(cleanMobile)) {
-    throw new Error('Please enter a valid mobile number.')
-  }
-  if (!VALID_DEPT_CODES.has(cleanDept)) {
-    throw new Error('Please select your department.')
-  }
-  if (cleanPassword.length < 6) {
-    throw new Error('Password must be at least 6 characters.')
-  }
+  const nameErr = validators.name(cleanName)
+  if (nameErr) throw new Error(nameErr)
+  const emailErr = validators.email(cleanEmail)
+  if (emailErr) throw new Error(emailErr)
+  const mobileErr = validators.phone(cleanMobile)
+  if (mobileErr) throw new Error(mobileErr)
+  const deptErr = validators.department(cleanDept)
+  if (deptErr) throw new Error(deptErr)
+  const pwErr = validators.newPassword(cleanPassword)
+  if (pwErr) throw new Error(pwErr)
 
   let resolveInit
   let uid = null
@@ -520,22 +550,51 @@ export async function loginWithGoogle() {
   }
 }
 
-export async function completeUserProfile(uid, { name, mobile, department }) {
+export async function completeUserProfile(
+  uid,
+  { name, mobile, department, password = '', requirePassword = false },
+) {
   const cleanName = String(name || '').trim()
   const cleanMobile = String(mobile || '').trim()
   const cleanDept = String(department || '').trim().toUpperCase()
+  const cleanPassword = String(password || '')
 
-  if (cleanName.length < 2) {
-    throw new Error('Please enter your full name.')
-  }
-  if (!/^[+\d\s-]{8,15}$/.test(cleanMobile)) {
-    throw new Error('Please enter a valid mobile number.')
-  }
-  if (!VALID_DEPT_CODES.has(cleanDept)) {
-    throw new Error('Please select your department.')
+  const nameErr = validators.name(cleanName)
+  if (nameErr) throw new Error(nameErr)
+  const mobileErr = validators.phone(cleanMobile)
+  if (mobileErr) throw new Error(mobileErr)
+  const deptErr = validators.department(cleanDept)
+  if (deptErr) throw new Error(deptErr)
+  if (requirePassword || cleanPassword.length > 0) {
+    const pwErr = validators.newPassword(cleanPassword)
+    if (pwErr) throw new Error(pwErr)
   }
 
   try {
+    const currentUser = auth.currentUser
+    if (cleanPassword) {
+      if (!currentUser || currentUser.uid !== uid || !currentUser.email) {
+        throw new Error('Please sign out and sign in again with Google to set your password.')
+      }
+      const hasPasswordProvider = currentUser.providerData?.some(
+        (provider) => provider.providerId === 'password',
+      )
+      if (hasPasswordProvider) {
+        await updatePassword(currentUser, cleanPassword)
+      } else {
+        try {
+          const credential = EmailAuthProvider.credential(currentUser.email, cleanPassword)
+          await linkWithCredential(currentUser, credential)
+        } catch (linkErr) {
+          if (linkErr?.code === 'auth/provider-already-linked') {
+            await updatePassword(currentUser, cleanPassword)
+          } else {
+            throw linkErr
+          }
+        }
+      }
+    }
+
     const userRef = doc(db, 'users', uid)
     await setDoc(
       userRef,
@@ -548,8 +607,8 @@ export async function completeUserProfile(uid, { name, mobile, department }) {
       { merge: true },
     )
 
-    if (auth.currentUser && auth.currentUser.uid === uid) {
-      await updateProfile(auth.currentUser, { displayName: cleanName })
+    if (currentUser && currentUser.uid === uid) {
+      await updateProfile(currentUser, { displayName: cleanName })
     }
 
     const [regSnap, resSnap] = await Promise.all([
@@ -583,10 +642,213 @@ export async function completeUserProfile(uid, { name, mobile, department }) {
   }
 }
 
+export async function changeUserPassword({ currentPassword = '', newPassword }) {
+  const currentUser = auth.currentUser
+  if (!currentUser || !currentUser.email) {
+    throw new Error('Please sign in again before changing your password.')
+  }
+
+  const newPw = String(newPassword || '')
+  const pwErr = validators.newPassword(newPw)
+  if (pwErr) throw new Error(pwErr)
+
+  const hasPassword = Boolean(
+    currentUser.providerData?.some((p) => p.providerId === 'password'),
+  )
+
+  try {
+    if (hasPassword) {
+      const currentPw = String(currentPassword || '')
+      if (!currentPw) {
+        throw new Error('Enter your current password.')
+      }
+      if (currentPw === newPw) {
+        throw new Error('New password must be different from your current password.')
+      }
+      try {
+        const cred = EmailAuthProvider.credential(currentUser.email, currentPw)
+        await reauthenticateWithCredential(currentUser, cred)
+      } catch (reauthErr) {
+        if (
+          reauthErr?.code === 'auth/invalid-credential' ||
+          reauthErr?.code === 'auth/wrong-password'
+        ) {
+          throw new Error('Current password is incorrect.')
+        }
+        throw reauthErr
+      }
+      await updatePassword(currentUser, newPw)
+    } else {
+      const cred = EmailAuthProvider.credential(currentUser.email, newPw)
+      try {
+        await linkWithCredential(currentUser, cred)
+      } catch (linkErr) {
+        if (linkErr?.code === 'auth/requires-recent-login') {
+          await reauthenticateWithPopup(currentUser, googleProvider)
+          await linkWithCredential(currentUser, cred)
+        } else if (linkErr?.code === 'auth/provider-already-linked') {
+          await updatePassword(currentUser, newPw)
+        } else {
+          throw linkErr
+        }
+      }
+    }
+
+    return await refreshCurrentUser()
+  } catch (err) {
+    if (err instanceof Error && !err.code) {
+      throw err
+    }
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
 export async function logoutUser() {
   try {
     await signOut(auth)
   } catch (err) {
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
+async function verifyAdminAccess(firebaseUser) {
+  if (!firebaseUser) return null
+  const uid = firebaseUser.uid
+  const email = String(firebaseUser.email || '').trim().toLowerCase()
+
+  const checks = [
+    getDoc(doc(db, 'admins', uid)),
+    ...(email ? [getDoc(doc(db, 'admins', email))] : []),
+    getDoc(doc(db, 'users', uid)),
+    ...(email ? [getDocs(collection(db, 'admin'))] : []),
+  ]
+  const [adminByUid, ...rest] = await Promise.allSettled(checks)
+  const adminByEmail = email ? rest[0] : null
+  const userDoc = email ? rest[1] : rest[0]
+  const adminCollectionSnap = email ? rest[2] : null
+
+  const isActiveAdminDoc = (snapResult) => {
+    if (snapResult?.status !== 'fulfilled' || !snapResult.value?.exists()) {
+      return false
+    }
+    const data = snapResult.value.data() || {}
+    return data.active !== false
+  }
+
+  const isUserAdmin = () => {
+    if (userDoc?.status !== 'fulfilled' || !userDoc.value?.exists()) {
+      return false
+    }
+    const data = userDoc.value.data() || {}
+    return data.role === 'admin' || data.is_admin === true
+  }
+
+  const isAdminCollectionBoolean = () => {
+    if (!email || adminCollectionSnap?.status !== 'fulfilled') {
+      return false
+    }
+    for (const d of adminCollectionSnap.value.docs) {
+      const data = d.data() || {}
+      for (const [key, val] of Object.entries(data)) {
+        if (key.trim().toLowerCase() === email && val === true) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  const authorized =
+    isActiveAdminDoc(adminByUid) ||
+    isActiveAdminDoc(adminByEmail) ||
+    isUserAdmin() ||
+    isAdminCollectionBoolean()
+
+  if (!authorized) {
+    return null
+  }
+
+  return {
+    id: uid,
+    email,
+    name: String(
+      (adminByUid?.status === 'fulfilled' && adminByUid.value?.data()?.name) ||
+        (adminByEmail?.status === 'fulfilled' && adminByEmail.value?.data()?.name) ||
+        (userDoc?.status === 'fulfilled' && userDoc.value?.data()?.name) ||
+        firebaseUser.displayName ||
+        email ||
+        'Admin',
+    ).trim(),
+  }
+}
+
+export function subscribeAdminAuth(callback) {
+  return onAuthStateChanged(auth, async (firebaseUser) => {
+    if (!firebaseUser) {
+      callback({ admin: null, error: '' })
+      return
+    }
+    try {
+      const admin = await verifyAdminAccess(firebaseUser)
+      if (!admin) {
+        callback({
+          admin: null,
+          error: 'Access denied. This account is not authorized as an admin.',
+        })
+        return
+      }
+      callback({ admin, error: '' })
+    } catch (err) {
+      callback({
+        admin: null,
+        error: formatFirebaseError(err),
+      })
+    }
+  })
+}
+
+export async function loginAdminWithEmail({ email, password }) {
+  const cleanEmail = String(email || '').trim().toLowerCase()
+  const cleanPassword = String(password || '')
+
+  const emailErr = validators.email(cleanEmail)
+  if (emailErr) throw new Error(emailErr)
+  const pwErr = validators.password(cleanPassword)
+  if (pwErr) throw new Error(pwErr)
+
+  try {
+    const cred = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword)
+    const admin = await verifyAdminAccess(cred.user)
+    if (!admin) {
+      await signOut(auth)
+      throw new Error(
+        'Access denied. This account is not authorized for the admin console.',
+      )
+    }
+    return { admin }
+  } catch (err) {
+    if (err instanceof Error && !err.code) {
+      throw err
+    }
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
+export async function loginAdminWithGoogle() {
+  try {
+    const cred = await signInWithPopup(auth, googleProvider)
+    const admin = await verifyAdminAccess(cred.user)
+    if (!admin) {
+      await signOut(auth)
+      throw new Error(
+        'Access denied. This account is not authorized for the admin console.',
+      )
+    }
+    return { admin }
+  } catch (err) {
+    if (err instanceof Error && !err.code) {
+      throw err
+    }
     throw new Error(formatFirebaseError(err))
   }
 }
@@ -692,17 +954,24 @@ export async function registerForEvent(slug, user, details = {}) {
     .trim()
     .toUpperCase()
 
-  if (finalName.length < 2) {
-    throw new Error('Please enter your full name.')
-  }
-  if (!/^[+\d\s-]{8,15}$/.test(finalMobile)) {
-    throw new Error('Please enter a valid mobile number.')
-  }
-  if (!VALID_DEPT_CODES.has(finalDept)) {
-    throw new Error('Please select your CET department.')
-  }
+  const nameErr = validators.name(finalName)
+  if (nameErr) throw new Error(nameErr)
+  const mobileErr = validators.phone(finalMobile)
+  if (mobileErr) throw new Error(mobileErr)
+  const deptErr = validators.department(finalDept)
+  if (deptErr) throw new Error(deptErr)
 
   try {
+    const eventSnap = await getDoc(doc(db, 'events', slug))
+    const eventData = eventSnap.exists() ? eventSnap.data() : {}
+    if (eventData?.event_completed) {
+      throw new Error('This event has already been completed.')
+    }
+    const currentStatus = eventData?.registrationStatus || 'open'
+    if (currentStatus === 'closed') {
+      throw new Error('Registration for this event is currently closed.')
+    }
+
     if (!isProfileComplete(user)) {
       await completeUserProfile(user.id, {
         name: finalName,
@@ -732,9 +1001,12 @@ export async function registerForEvent(slug, user, details = {}) {
       email: user.email,
       mobile: finalMobile,
       department: finalDept,
-      college: String(participant.college || 'College of Engineering Trivandrum').trim(),
-      year: String(participant.year || '1st Year').trim(),
-      team_name: String(details.teamName || '').trim(),
+      college: String(participant.college || '').trim(),
+      year: String(participant.year || '').trim(),
+      team_name: String(details.meta?.bandName || details.teamName || '').trim(),
+      event_meta: details.meta && typeof details.meta === 'object' ? details.meta : {},
+      leader_meta:
+        participant.meta && typeof participant.meta === 'object' ? participant.meta : {},
       members: Array.isArray(details.members) ? details.members : [],
       reference,
       created_at: createdAt,
@@ -757,6 +1029,14 @@ export async function unregisterFromEvent(slug, userId) {
   }
 
   try {
+    const eventSnap = await getDoc(doc(db, 'events', slug))
+    if (eventSnap.exists() && eventSnap.data()?.event_completed) {
+      throw new Error('Cannot cancel registration after the event is completed.')
+    }
+    if (eventSnap.exists() && eventSnap.data()?.allow_cancel === false) {
+      throw new Error('Cancellation is currently closed for this event.')
+    }
+
     const resSnap = await getDocs(
       query(collection(db, 'results'), where('event_slug', '==', slug)),
     )
@@ -774,8 +1054,80 @@ export async function unregisterFromEvent(slug, userId) {
   }
 }
 
+export async function updateEventVenueAndSchedule(
+  slug,
+  { venue = '', event_date = '', event_time = '' },
+) {
+  const cleanVenue = String(venue || '').trim()
+  const cleanDate = String(event_date || '').trim()
+  const cleanTime = String(event_time || '').trim()
+
+  if (!cleanVenue) {
+    throw new Error('Please enter a venue to announce.')
+  }
+
+  try {
+    const eventRef = doc(db, 'events', slug)
+    const payload = {
+      venue: cleanVenue,
+      venue_announced: true,
+      ...(cleanDate ? { event_date: cleanDate, date_announced: true } : {}),
+      event_time: cleanTime,
+    }
+    await setDoc(eventRef, payload, { merge: true })
+    return { ok: true, ...payload }
+  } catch (err) {
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
+export async function setEventRegistrationStatus(slug, status) {
+  const next = status === 'closed' ? 'closed' : 'open'
+  try {
+    const eventRef = doc(db, 'events', slug)
+    await setDoc(eventRef, { registrationStatus: next }, { merge: true })
+    return { ok: true, registrationStatus: next }
+  } catch (err) {
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
+export async function setEventAllowCancel(slug, allowCancel) {
+  const next = Boolean(allowCancel)
+  try {
+    const eventRef = doc(db, 'events', slug)
+    await setDoc(eventRef, { allow_cancel: next }, { merge: true })
+    return { ok: true, allow_cancel: next }
+  } catch (err) {
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
+export async function setEventCompleted(slug, completed) {
+  const next = Boolean(completed)
+  try {
+    const eventRef = doc(db, 'events', slug)
+    const payload = {
+      event_completed: next,
+      ...(next ? { registrationStatus: 'closed', allow_cancel: false } : {}),
+    }
+    await setDoc(eventRef, payload, { merge: true })
+    return { ok: true, ...payload }
+  } catch (err) {
+    throw new Error(formatFirebaseError(err))
+  }
+}
+
 export async function fetchLeaderboard() {
   try {
+    const eventSnap = await getDoc(doc(db, 'events', slug))
+    if (eventSnap.exists() && eventSnap.data()?.event_completed) {
+      throw new Error('Cannot cancel registration after the event is completed.')
+    }
+    if (eventSnap.exists() && eventSnap.data()?.allow_cancel === false) {
+      throw new Error('Cancellation is currently closed for this event.')
+    }
+
     const resSnap = await getDocs(collection(db, 'results'))
 
     const deptMap = new Map()
@@ -895,8 +1247,14 @@ export async function fetchAdminEvents() {
         categoryLabel: categoryById(categoryId).label,
         image_url: ev.image_url,
         venue: ev.venue,
+        venue_announced: Boolean(ev.venue_announced),
         event_date: ev.event_date,
+        date_announced: Boolean(ev.date_announced),
+        event_time: ev.event_time || '',
         participation_type: ev.participation_type,
+        registrationStatus: ev.registrationStatus || 'open',
+        allow_cancel: ev.allow_cancel !== false,
+        event_completed: Boolean(ev.event_completed),
         registration_count: regCounts.get(ev.slug) || 0,
         results_announced: resultsCount > 0,
         results_count: resultsCount,
@@ -963,8 +1321,14 @@ export async function fetchAdminEventDetail(slug) {
         image_url: event.image_url,
         summary: event.summary,
         venue: event.venue,
+        venue_announced: Boolean(event.venue_announced),
         event_date: event.event_date,
+        date_announced: Boolean(event.date_announced),
+        event_time: event.event_time || '',
         participation_type: event.participation_type,
+        registrationStatus: event.registrationStatus || 'open',
+        allow_cancel: event.allow_cancel !== false,
+        event_completed: Boolean(event.event_completed),
         points: {
           first: Number(event.points_first ?? 10),
           second: Number(event.points_second ?? 6),
