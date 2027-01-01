@@ -9,8 +9,16 @@ function EventCard({ event }) {
   const status = event.registrationStatus ?? 'open'
   const title = event.name || event.title
 
+  const darkButtonAccent = cat.id === 'technical' || cat.id === 'esports'
+
   return (
-    <article className="pro-card" style={{ '--accent': cat.color }}>
+    <article
+      className="pro-card"
+      style={{
+        '--accent': cat.color,
+        '--btn-fg': darkButtonAccent ? '#f8fafc' : '#050505',
+      }}
+    >
       <Link
         to={`/events/${event.slug}`}
         className="pro-card-media"

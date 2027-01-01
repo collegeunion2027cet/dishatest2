@@ -35,6 +35,17 @@ const SEED_BY_SLUG = new Map(
 )
 const LEGACY_SLUG_SET = new Set(LEGACY_PLACEHOLDER_SLUGS)
 
+export function getEventHintBySlug(slug) {
+  const seed = slug ? SEED_BY_SLUG.get(slug) : null
+  const cat = categoryById(seed?.category)
+  return {
+    categoryId: cat.id,
+    color: cat.color,
+    sprite: cat.sprite,
+    label: cat.label,
+  }
+}
+
 function mergeSeedEvent(row) {
   const slug = row?.slug || row?.id
   const seed = slug ? SEED_BY_SLUG.get(slug) : null
@@ -263,6 +274,13 @@ function serializeEvent(row, registeredSlugs = new Set(), resultsMap = new Map()
     keywords: row.keywords || [cat.label, row.category, isTeam ? 'team' : 'solo', row.venue],
     registrationStatus: row.registrationStatus || 'open',
     points,
+    contact: row.contact || undefined,
+    coordinators:
+      Array.isArray(row.coordinators) && row.coordinators.length > 0
+        ? row.coordinators
+        : row.contact
+          ? [row.contact]
+          : cat.coordinators || [],
     is_registered: registeredSlugs.has(row.slug),
     results,
   }

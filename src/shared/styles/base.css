@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; overflow-x: clip; }
 body {
-  margin: 0; font-family: var(--body); line-height: 1.6; color: var(--white); background-color: var(--navy); overflow-x: clip;
+  margin: 0; font-family: var(--body); line-height: 1.6; color: var(--white); background-color: #000000; overflow-x: clip;
 }
 a { color: var(--yellow); }
 img, svg { max-width: 100%; }
@@ -51,7 +51,7 @@ h2 { font-size: clamp(1.05rem, 2.8vw, 1.55rem); }
 .btn-ghost { background: var(--blue-dark); }
 .btn-white { background: var(--white); color: #14100a; width: 100%; }
 
-.nav { position: sticky; top: 0; z-index: 50; background: rgba(4, 6, 13, .92); backdrop-filter: blur(10px); border-bottom: 3px solid #141c38; }
+.nav { position: sticky; top: 0; z-index: 50; background: rgba(0, 0, 0, .92); backdrop-filter: blur(10px); border-bottom: 3px solid #141418; }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 1rem; }
 .brand { display: flex; align-items: center; gap: .7rem; color: var(--white); text-decoration: none; font-size: .85rem; }
 .brand small { display: block; color: var(--orange); font-size: .55rem; }

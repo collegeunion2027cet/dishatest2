@@ -7,8 +7,10 @@ import {
   clearEventResults,
   downloadRegistrationsExcel,
   fetchAdminEventDetail,
+  getEventHintBySlug,
 } from '../../shared/firebaseApi.js'
 import { navigate } from '../../shared/router.js'
+import PixelDataLoader from '../../user/components/UI/PixelDataLoader.jsx'
 
 function buildInitialPlacements(event, existingResults) {
   const defaults = {
@@ -111,13 +113,10 @@ export default function AdminEventDetailPage({ slug }) {
   }
 
   if (loading) {
+    const hint = getEventHintBySlug(slug)
     return (
-      <div className="wrap page">
-        <div className="panel">
-          <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-            LOADING EVENT CONSOLE...
-          </p>
-        </div>
+      <div className="wrap page" style={{ '--accent': hint.color }}>
+        <PixelDataLoader label="LOADING EVENT CONSOLE" sprite={hint.sprite} />
       </div>
     )
   }

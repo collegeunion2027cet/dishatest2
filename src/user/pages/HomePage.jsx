@@ -9,6 +9,7 @@ import { useTitle } from '../../shared/hooks.js'
 import EventCover from '../components/EventDetails/EventCover.jsx'
 import Hero from '../components/Hero/Hero.jsx'
 import LeaderboardSection from '../components/LeaderboardSection.jsx'
+import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
 import PixelScene from '../components/UI/PixelScene.jsx'
 import PixelSprite from '../components/UI/PixelSprite.jsx'
 import Quest from './Quest.jsx'
@@ -846,11 +847,12 @@ export default function HomePage({ user }) {
             </header>
 
             {loadingEvents ? (
-              <div className="panel">
-                <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-                  LOADING CATEGORIES...
-                </p>
-              </div>
+              <PixelDataLoader
+                label="LOADING CATEGORIES"
+                sprite="star"
+                cards={3}
+                accent="#38bdf8"
+              />
             ) : (
               <ul className="cat-cards-grid">
                 {gridCategories.map((cat, idx) => (
@@ -864,11 +866,11 @@ export default function HomePage({ user }) {
         <div id="main-events" className="main-events-wrap">
           {loadingEvents ? (
             <div className="wrap">
-              <div className="panel">
-                <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-                  LOADING MAIN EVENTS...
-                </p>
-              </div>
+              <PixelDataLoader
+                label="LOADING MAIN EVENTS"
+                sprite="trophy"
+                accent="#ffd447"
+              />
             </div>
           ) : (
             mainEvents.map((ev, idx) => {

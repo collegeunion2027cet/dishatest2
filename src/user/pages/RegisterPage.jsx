@@ -4,12 +4,14 @@ import { Link, useParams } from 'react-router-dom'
 import { categoryById } from '../../shared/categories.js'
 import {
   fetchEventDetail,
+  getEventHintBySlug,
   loginWithGoogle,
   registerForEvent,
 } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
 import GoogleSignInButton from '../components/GoogleSignInButton.jsx'
 import RegistrationForm from '../components/RegistrationForm/RegistrationForm.jsx'
+import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
 import PixelSprite from '../components/UI/PixelSprite.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
@@ -49,13 +51,10 @@ function RegisterFlow({ slug, user, onAuthSuccess, onRegistrationChanged }) {
   }, [slug, user?.id])
 
   if (loading) {
+    const hint = getEventHintBySlug(slug)
     return (
-      <div className="wrap page narrow">
-        <div className="panel">
-          <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-            LOADING GATE...
-          </p>
-        </div>
+      <div className="wrap page narrow" style={{ '--accent': hint.color }}>
+        <PixelDataLoader label="LOADING REGISTRATION GATE" sprite={hint.sprite} />
       </div>
     )
   }

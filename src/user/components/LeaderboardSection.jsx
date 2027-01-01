@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import PixelDataLoader from './UI/PixelDataLoader.jsx'
 import PixelSprite from './UI/PixelSprite.jsx'
 import Reveal from './UI/Reveal.jsx'
 
@@ -28,10 +29,8 @@ export default function LeaderboardSection({ leaderboard, loading }) {
       </Reveal>
 
       {loading ? (
-        <div className="panel" style={{ marginTop: '1.5rem' }}>
-          <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-            LOADING SCOREBOARD...
-          </p>
+        <div style={{ marginTop: '1.5rem' }}>
+          <PixelDataLoader label="LOADING SCOREBOARD" sprite="trophy" />
         </div>
       ) : (
         <div className="lb-grid">

@@ -3,6 +3,7 @@ import { categories } from '../../shared/categories.js'
 import { SEED_EVENTS } from '../../shared/seedEvents.js'
 import { site } from '../../shared/site.js'
 import Odometer from '../components/UI/Odometer.jsx'
+import PixelSprite from '../components/UI/PixelSprite.jsx'
 import Reveal from '../components/UI/Reveal.jsx'
 
 export default function Quest({ events = [] }) {
@@ -17,10 +18,10 @@ export default function Quest({ events = [] }) {
   ).length
 
   const stats = [
-    { value: 120, suffix: '+', label: 'Events' },
-    { value: categories.length, label: 'Categories' },
-    { value: teamCount, label: 'Team events' },
-    { value: openCount, label: 'Open now' },
+    { value: 120, suffix: '+', label: 'Events', tag: 'LVL 01', sprite: 'trophy', color: '#ffd447' },
+    { value: categories.length, label: 'Categories', tag: 'LVL 02', sprite: 'gamepad', color: '#22d3ee' },
+    { value: teamCount, label: 'Team events', tag: 'CO-OP', sprite: 'star', color: '#a3e635' },
+    { value: openCount, label: 'Open now', tag: 'PRESS START', sprite: 'coin', color: '#ff5da2' },
   ]
 
   return (
@@ -36,7 +37,7 @@ export default function Quest({ events = [] }) {
       <div className="wrap quest-grid">
         <Reveal>
           <h2 id="overview-title" className="pixel">
-            DISHA CET {site.year}
+            DISHA {site.year}
           </h2>
           <p className="quest-text">
             Competitions, performances and hands-on experiences at CET.
@@ -46,22 +47,37 @@ export default function Quest({ events = [] }) {
           {stats.map((s, i) => (
             <motion.div
               key={s.label}
-              className="sticker"
-              initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
-              whileInView={{ opacity: 1, scale: 1, rotate: i % 2 ? 4 : -4 }}
-              whileHover={{ rotate: 0, scale: 1.05 }}
+              className="sticker cart-card"
+              style={{ '--st-col': s.color }}
+              initial={{ opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -6 }}
               viewport={{ once: true }}
               transition={{
-                type: 'spring',
-                stiffness: 180,
-                damping: 12,
-                delay: i * 0.1,
+                duration: 0.42,
+                ease: [0.22, 1, 0.36, 1],
+                delay: i * 0.08,
               }}
             >
-              <strong>
-                <Odometer value={s.value} suffix={s.suffix} />
-              </strong>
-              <span>{s.label}</span>
+              <div className="cart-top" aria-hidden="true">
+                <span className="cart-led" />
+                <div className="cart-ridges">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <PixelSprite name={s.sprite} size={22} />
+              </div>
+
+              <div className="sticker-screen">
+                <strong>
+                  <Odometer value={s.value} suffix={s.suffix} />
+                </strong>
+                <span className="pixel sticker-lbl">{s.label}</span>
+                <div className="cart-hp" aria-hidden="true">
+                  <span style={{ width: `${[92, 78, 66, 86][i] || 80}%` }} />
+                </div>
+              </div>
             </motion.div>
           ))}
         </div>

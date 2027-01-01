@@ -1,51 +1,54 @@
 import { categoryById, normalizeCategoryId } from '../../../shared/categories.js'
 import PixelSprite from '../UI/PixelSprite.jsx'
 
-const RETRO_PALETTES = {
+const SECTION_PALETTES = {
   sports: [
-    { bg1: '#071b16', bg2: '#0b3b2c', orb: '#a3e635', title: '#f8fafc' },
-    { bg1: '#0a1628', bg2: '#133a2a', orb: '#34d399', title: '#fde047' },
-    { bg1: '#0d1b2a', bg2: '#1b4332', orb: '#22d3ee', title: '#f4f3ea' },
+    { bg1: '#010603', bg2: '#0b2b18', orb: '#a3e635', title: '#d9f99d' },
+    { bg1: '#020706', bg2: '#08271e', orb: '#34d399', title: '#f4f3ea' },
+    { bg1: '#010804', bg2: '#123117', orb: '#84cc16', title: '#a3e635' },
   ],
   esports: [
-    { bg1: '#120826', bg2: '#2e1065', orb: '#22d3ee', title: '#f4f3ea' },
-    { bg1: '#0b0a24', bg2: '#3b0764', orb: '#ff5da2', title: '#ffd447' },
-    { bg1: '#091128', bg2: '#1e1b4b', orb: '#8b5cf6', title: '#e0f2fe' },
+    { bg1: '#04020b', bg2: '#220c47', orb: '#8b5cf6', title: '#e9d5ff' },
+    { bg1: '#03030c', bg2: '#1b1145', orb: '#22d3ee', title: '#f4f3ea' },
+    { bg1: '#06020d', bg2: '#2d0b4e', orb: '#c084fc', title: '#a78bfa' },
   ],
   music: [
-    { bg1: '#061826', bg2: '#0e3a52', orb: '#22d3ee', title: '#ffd447' },
-    { bg1: '#160b2e', bg2: '#0f294a', orb: '#38bdf8', title: '#f4f3ea' },
-    { bg1: '#1f0b24', bg2: '#122645', orb: '#ff5da2', title: '#fde047' },
+    { bg1: '#01060b', bg2: '#072a3e', orb: '#22d3ee', title: '#cffafe' },
+    { bg1: '#020810', bg2: '#0b2847', orb: '#38bdf8', title: '#f4f3ea' },
+    { bg1: '#02070d', bg2: '#063038', orb: '#06b6d4', title: '#67e8f9' },
   ],
   arts: [
-    { bg1: '#230b12', bg2: '#4c180f', orb: '#ff7849', title: '#ffd447' },
-    { bg1: '#1c0f24', bg2: '#4a1d1f', orb: '#fb7185', title: '#f4f3ea' },
-    { bg1: '#20110a', bg2: '#422006', orb: '#ffab0a', title: '#fef3c7' },
+    { bg1: '#080301', bg2: '#2d1106', orb: '#ff7849', title: '#fed7aa' },
+    { bg1: '#070204', bg2: '#2b0f0c', orb: '#fb923c', title: '#f4f3ea' },
+    { bg1: '#080401', bg2: '#291505', orb: '#f97316', title: '#ffab0a' },
   ],
   dance: [
-    { bg1: '#240822', bg2: '#500724', orb: '#ff5da2', title: '#fde047' },
-    { bg1: '#1a0b2e', bg2: '#4a044e', orb: '#e879f9', title: '#f4f3ea' },
-    { bg1: '#210a1a', bg2: '#3f0e40', orb: '#22d3ee', title: '#f9a8d4' },
+    { bg1: '#080206', bg2: '#310722', orb: '#ff5da2', title: '#fbcfe8' },
+    { bg1: '#06020a', bg2: '#290733', orb: '#e879f9', title: '#f4f3ea' },
+    { bg1: '#090207', bg2: '#2e091b', orb: '#f472b6', title: '#ff5da2' },
   ],
   theatrical: [
-    { bg1: '#240710', bg2: '#4c0519', orb: '#fb7185', title: '#ffd447' },
-    { bg1: '#1b0816', bg2: '#450a0a', orb: '#ff7849', title: '#f4f3ea' },
-    { bg1: '#140c24', bg2: '#3b0724', orb: '#f43f5e', title: '#fde68a' },
+    { bg1: '#080203', bg2: '#300712', orb: '#fb7185', title: '#fecdd3' },
+    { bg1: '#070204', bg2: '#2c080a', orb: '#f43f5e', title: '#f4f3ea' },
+    { bg1: '#050208', bg2: '#26081a', orb: '#fb7185', title: '#fda4af' },
   ],
   technical: [
-    { bg1: '#051226', bg2: '#0c2d5c', orb: '#3478f6', title: '#22d3ee' },
-    { bg1: '#04141c', bg2: '#083344', orb: '#a3e635', title: '#f4f3ea' },
-    { bg1: '#090e26', bg2: '#172554', orb: '#60a5fa', title: '#ffd447' },
+    { bg1: '#01040c', bg2: '#092047', orb: '#3478f6', title: '#dbeafe' },
+    { bg1: '#02070c', bg2: '#08273d', orb: '#38bdf8', title: '#f4f3ea' },
+    { bg1: '#02040d', bg2: '#0f1b47', orb: '#60a5fa', title: '#93c5fd' },
   ],
   literary: [
-    { bg1: '#161106', bg2: '#362709', orb: '#facc15', title: '#fef3c7' },
-    { bg1: '#130d24', bg2: '#2d1f0d', orb: '#ffab0a', title: '#f4f3ea' },
-    { bg1: '#0c1524', bg2: '#292524', orb: '#fde047', title: '#e2e8f0' },
+    { bg1: '#060501', bg2: '#251c04', orb: '#facc15', title: '#fef08a' },
+    { bg1: '#050402', bg2: '#211806', orb: '#ffd447', title: '#f4f3ea' },
+    { bg1: '#040406', bg2: '#241b05', orb: '#eab308', title: '#ffd447' },
+  ],
+  'main-events': [
+    { bg1: '#000000', bg2: '#221803', orb: '#ffd447', title: '#ffd447' },
   ],
   miscellaneous: [
-    { bg1: '#0b1024', bg2: '#1e293b', orb: '#c7c9e8', title: '#ffd447' },
-    { bg1: '#121029', bg2: '#26234d', orb: '#22d3ee', title: '#f4f3ea' },
-    { bg1: '#0c1622', bg2: '#1e1b4b', orb: '#a78bfa', title: '#fde047' },
+    { bg1: '#04050a', bg2: '#171c30', orb: '#c7c9e8', title: '#eef2ff' },
+    { bg1: '#05040b', bg2: '#1c1836', orb: '#a5b4fc', title: '#f4f3ea' },
+    { bg1: '#03060a', bg2: '#152030', orb: '#94a3b8', title: '#e2e8f0' },
   ],
 }
 
@@ -64,7 +67,7 @@ export default function EventCover({ event }) {
 
   const catId = normalizeCategoryId(event.category)
   const cat = categoryById(catId)
-  const pool = RETRO_PALETTES[catId] || RETRO_PALETTES.miscellaneous
+  const pool = SECTION_PALETTES[catId] || SECTION_PALETTES.miscellaneous
   const hash = Math.abs(
     [...String(event.id || event.slug || title)].reduce(
       (sum, ch) => sum * 31 + ch.charCodeAt(0),

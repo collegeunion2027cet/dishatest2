@@ -1,5 +1,5 @@
-export const HEIGHT = 96
-const GROUND = 80
+export const HEIGHT = 76
+const GROUND = 64
 
 const palette = {
   k: '#0b0d1a',
@@ -125,29 +125,52 @@ function coin(ctx, x, y, width) {
   }
 }
 
-export function drawLevel(ctx, width, p) {
-  ctx.clearRect(0, 0, width, HEIGHT)
-  const x = -16 + p * (width + 32)
-  const botX = x - 24
-  const reach = Math.min(17, width * 0.09)
+export const CHUNK_W = 280
 
-  const blocks = [width * 0.24, width * 0.24 + 15]
-  const crate = width * 0.53
-  const blob = width * 0.73
-  const flag = width * 0.92
+export function getObstaclesInWindow(worldX, width) {
+  const items = []
+  const firstIdx = Math.floor((worldX - 60) / CHUNK_W)
+  const lastIdx = Math.ceil((worldX + width + 60) / CHUNK_W)
 
-  const height = (at) =>
-    Math.max(
-      0,
-      ...[
-        [blocks[0] + 7, 22],
-        [crate, 24],
-        [blob - 4, 18],
-      ].map(([c, h]) => h * (1 - ((at - c) / reach) ** 2)),
+  for (let idx = firstIdx; idx <= lastIdx; idx++) {
+    const base = idx * CHUNK_W
+    items.push(
+      { id: `b1-${idx}`, kind: 'block', x: base + 68, y: 16 },
+      { id: `b2-${idx}`, kind: 'block', x: base + 83, y: 16 },
+      { id: `c1-${idx}`, kind: 'coin', x: base + 122, y: GROUND - 26 },
+      { id: `crate-${idx}`, kind: 'crate', x: base + 154, y: GROUND },
+      { id: `c2-${idx}`, kind: 'coin', x: base + 154, y: GROUND - 32 },
+      { id: `blob-${idx}`, kind: 'blob', x: base + 218, y: GROUND },
     )
+    if (idx % 2 === 1) {
+      items.push({ id: `flag-${idx}`, kind: 'flag', x: base + 258, y: GROUND })
+    }
+  }
+  return items
+}
 
-  for (let i = 0; i * 90 < width + 90; i++) {
-    const hx = i * 90 + 20 - p * 24
+export function drawInfiniteLevel(ctx, width, state) {
+  ctx.clearRect(0, 0, width, HEIGHT)
+  const {
+    worldX,
+    heroScreenX,
+    heroY,
+    botY,
+    hitIds,
+    squashedIds,
+    collectedIds,
+    particles,
+    popups,
+    cursor,
+    timeSec,
+  } = state
+
+  // Parallax retro blue hills
+  const hillGap = 96
+  const hillStart = Math.floor((worldX * 0.35 - 60) / hillGap)
+  const hillEnd = Math.ceil((worldX * 0.35 + width + 60) / hillGap)
+  for (let i = hillStart; i <= hillEnd; i++) {
+    const hx = i * hillGap - worldX * 0.35
     for (let r = 0; r < 6; r++) {
       box(
         ctx,
@@ -155,76 +178,102 @@ export function drawLevel(ctx, width, p) {
         GROUND - 4 - r * 4,
         60 - r * 10,
         4,
-        i % 2 ? '#22306a' : '#2b3c80',
+        Math.abs(i) % 2 ? '#22306a' : '#2b3c80',
       )
     }
-    const cx = i * 90 + 55 - p * 50
-    box(ctx, cx, 14 + (i % 3) * 7, 22, 6, '#c7c9e8')
-    box(ctx, cx + 5, 10 + (i % 3) * 7, 11, 4, '#c7c9e8')
   }
 
+  // Scrolling green turf + brick ground
   box(ctx, 0, GROUND, width, 3, '#a3e635')
   box(ctx, 0, GROUND + 3, width, HEIGHT - GROUND - 3, '#b8561f')
-  for (let row = 0; row < 3; row++) {
+  const brickShift = ((worldX % 12) + 12) % 12
+  for (let row = 0; row < 2; row++) {
     box(ctx, 0, GROUND + 7 + row * 5, width, 1, '#0b0d1a')
-    for (let bx = (row % 2) * 6; bx < width; bx += 12) {
+    for (let bx = (row % 2) * 6 - brickShift; bx < width + 12; bx += 12) {
       box(ctx, bx, GROUND + 3 + row * 5, 1, 5, '#0b0d1a')
     }
   }
 
-  const hitAt = blocks[0] + 7
-  blocks.forEach((bx, i) => {
-    const since = x - hitAt - i * 3
-    const bump =
-      since > 0 && since < 8 ? Math.sin((since / 8) * Math.PI) * 4 : 0
-    block(ctx, bx, 28 - bump, since > 0)
-    if (since > 0 && since < 36) {
-      coin(
+  // Obstacles & collectibles
+  const obstacles = getObstaclesInWindow(worldX, width)
+  for (const item of obstacles) {
+    const sx = item.x - worldX
+    if (item.kind === 'block') {
+      const hitAt = hitIds.get(item.id)
+      const since = hitAt ? (timeSec - hitAt) * 60 : 0
+      const bump =
+        hitAt && since > 0 && since < 10 ? Math.sin((since / 10) * Math.PI) * 4 : 0
+      block(ctx, sx, item.y - bump, Boolean(hitAt))
+    } else if (item.kind === 'crate') {
+      box(ctx, sx - 7, GROUND - 13, 14, 13, '#0b0d1a')
+      box(ctx, sx - 6, GROUND - 12, 12, 11, '#c98a3c')
+      for (let i = 0; i < 10; i++) {
+        box(ctx, sx - 5 + i, GROUND - 11 + i, 2, 1, '#8a4a22')
+      }
+    } else if (item.kind === 'blob') {
+      const stomped = squashedIds.has(item.id)
+      sprite(
         ctx,
-        bx,
-        18 - Math.sin((since / 36) * Math.PI) * 14,
-        Math.abs(Math.cos(since / 4)) * 6,
+        stomped ? SQUASH : Math.floor(worldX / 10) % 2 ? BLOB1 : BLOB2,
+        sx,
+        GROUND,
       )
+    } else if (item.kind === 'coin') {
+      if (collectedIds.has(item.id)) continue
+      const spinW = Math.max(1, Math.round(Math.abs(Math.cos(timeSec * 5 + item.x * 0.05)) * 6))
+      const bobY = Math.sin(timeSec * 4 + item.x * 0.04) * 2
+      coin(ctx, sx, item.y + bobY, spinW)
+    } else if (item.kind === 'flag') {
+      box(ctx, sx, GROUND - 46, 2, 46, '#c7c9e8')
+      box(ctx, sx - 1, GROUND - 49, 4, 3, '#ffd447')
+      const passed = sx < heroScreenX + 6
+      const fy = passed ? GROUND - 44 : GROUND - 18
+      for (let i = 0; i < 12; i++) {
+        box(
+          ctx,
+          sx + 2 + i,
+          fy + i / 3,
+          1,
+          10 - Math.round((i / 3) * 2),
+          passed ? '#a3e635' : '#ff4b3e',
+        )
+      }
     }
-  })
-
-  box(ctx, crate - 7, GROUND - 13, 14, 13, '#0b0d1a')
-  box(ctx, crate - 6, GROUND - 12, 12, 11, '#c98a3c')
-  for (let i = 0; i < 10; i++) {
-    box(ctx, crate - 5 + i, GROUND - 11 + i, 2, 1, '#8a4a22')
   }
 
-  const stomped = x >= blob - 3
-  sprite(
-    ctx,
-    stomped ? SQUASH : Math.floor(x / 6) % 2 ? BLOB1 : BLOB2,
-    blob,
-    GROUND,
-  )
-  if (stomped && x < blob + 22) {
-    coin(ctx, blob, GROUND - 16 - (x - blob), 5)
+  // Particles
+  for (const pt of particles) {
+    box(ctx, pt.x - worldX, pt.y, pt.size, pt.size, pt.color)
   }
 
-  box(ctx, flag, GROUND - 46, 2, 46, '#c7c9e8')
-  box(ctx, flag - 1, GROUND - 49, 4, 3, '#ffd447')
-  const raised = Math.min(Math.max((x - flag + 20) / 30, 0), 1)
-  const fy = GROUND - 14 - raised * 30
-  for (let i = 0; i < 12; i++) {
-    box(
-      ctx,
-      flag + 2 + i,
-      fy + i / 3,
-      1,
-      10 - Math.round((i / 3) * 2),
-      '#ff4b3e',
-    )
+  // Bot & Hero Sprites
+  const botScreenX = heroScreenX - 24
+  const botFrame = botY > 2 ? BOT_RUN1 : Math.floor(worldX / 6) % 2 ? BOT_RUN1 : BOT_RUN2
+  sprite(ctx, botFrame, botScreenX, GROUND - botY)
+
+  const heroFrame =
+    heroY > 2 ? HERO_JUMP : Math.floor(worldX / 6) % 2 ? HERO_RUN1 : HERO_RUN2
+  sprite(ctx, heroFrame, heroScreenX, GROUND - heroY)
+
+  // Floating pixel score popups
+  for (const pop of popups) {
+    ctx.font = 'bold 7px "Press Start 2P", monospace'
+    ctx.textAlign = 'center'
+    const px = pop.x - worldX
+    ctx.fillStyle = '#0b0d1a'
+    ctx.fillText(pop.text, px + 1, pop.y + 1)
+    ctx.fillStyle = pop.color
+    ctx.fillText(pop.text, px, pop.y)
   }
 
-  const runner = (at, run1, run2, jump) => {
-    const h = height(at)
-    const frame = h > 2 ? jump : Math.floor(at / 6) % 2 ? run1 : run2
-    sprite(ctx, frame, at, GROUND - h)
+  // Crisp interactive pixel cursor reticle inside stage
+  if (cursor.active) {
+    const cx = Math.round(cursor.x)
+    const cy = Math.round(cursor.y)
+    box(ctx, cx - 5, cy, 3, 1, '#22d3ee')
+    box(ctx, cx + 3, cy, 3, 1, '#22d3ee')
+    box(ctx, cx, cy - 5, 1, 3, '#22d3ee')
+    box(ctx, cx, cy + 3, 1, 3, '#22d3ee')
+    box(ctx, cx, cy, 1, 1, '#ffd447')
   }
-  runner(botX, BOT_RUN1, BOT_RUN2, BOT_RUN1)
-  runner(x, HERO_RUN1, HERO_RUN2, HERO_JUMP)
 }

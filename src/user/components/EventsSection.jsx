@@ -5,6 +5,7 @@ import player from '../../assets/images/player-pixel.png'
 import { categories, categoryById } from '../../shared/categories.js'
 import EventGrid from './EventGrid/EventGrid.jsx'
 import EventRail from './EventRail/EventRail.jsx'
+import PixelDataLoader from './UI/PixelDataLoader.jsx'
 
 const PAGE = 24
 
@@ -80,11 +81,7 @@ export default function EventsSection({ events = [], loading }) {
           </p>
         )}
         {loading ? (
-          <div className="panel">
-            <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-              LOADING QUESTS...
-            </p>
-          </div>
+          <PixelDataLoader label="LOADING QUESTS" sprite="star" cards={3} />
         ) : browsing ? (
           categories.map((c, i) => {
             const list = results.filter((e) => e.category === c.id)

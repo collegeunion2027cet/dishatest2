@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { POSITION_LABELS } from '../../shared/constants.js'
 import { navigate } from '../../shared/router.js'
 import CompleteProfileForm from '../components/CompleteProfileForm.jsx'
+import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
 
 export default function ProfilePage({
   user,
@@ -20,8 +21,8 @@ export default function ProfilePage({
 
   if (authLoading) {
     return (
-      <div className="container page-container">
-        <div className="alert">Loading profile...</div>
+      <div className="wrap page">
+        <PixelDataLoader label="LOADING PROFILE" sprite="coin" />
       </div>
     )
   }

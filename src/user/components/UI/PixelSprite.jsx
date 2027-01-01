@@ -12,10 +12,25 @@ const palette = {
   s: '#c7c9e8',
   n: '#8a5a2b',
   f: '#ffd2a8',
+  l: '#f1f5f9',
+  m: '#94a3b8',
+  u: '#475569',
 }
 
 const sprites = {
-  cloud: ['.....wwww.......', '...wwwwwwww.ww..', '..wwwwwwwwwwwww.', '.wwwwwwwwwwwwwww', 'wwwwwwwwwwwwwwww', '.sssssssssssss..'],
+  cloud: [
+    '..........llllll................',
+    '........llllllllll..............',
+    '.......lllwwwwwwwll....llll.....',
+    '....llllwwwwwwwwwwwll.llllll....',
+    '..lllwwwwwwwwwwwwwwwwwwwwwwwwl..',
+    '.llwwwwwwwwwwwwwwwwwwwwwwwwwwwl.',
+    '.lwwwwwwwmmmmmmmmwwwwwwwwwwwmml.',
+    'lwwwwmmmmmmmmmmmmmmmmmmmmmmmmmu.',
+    'lwwmmmmmmmmmmmmmmmmmmmmmmmmmmuu.',
+    '.mmmmmmmmmmmmmmmmmmmmmmmmmmuuuu.',
+    '..uuuuuuuuuuuuuuuuuuuuuuuuuuu...',
+  ],
   coin: ['..oooo..', '.oyyyyo.', 'oyywyyyo', 'oywyoyyo', 'oywyoyyo', 'oyyyoyyo', '.oyyyyo.', '..oooo..'],
   star: ['.....y.....', '....yyy....', '....ywy....', 'yyyywyyyyyy', '.yywyyyyyy.', '..yyyyyyy..', '..yyyyyyy..', '.yyyy.yyyy.', '.yy.....yy.'],
   block: ['kkkkkkkkkk', 'knnnnnnnnk', 'knonnnnonk', 'knnonnonnk', 'knnnoonnnk', 'knnnoonnnk', 'knnonnonnk', 'knonnnnonk', 'knnnnnnnnk', 'kkkkkkkkkk'],

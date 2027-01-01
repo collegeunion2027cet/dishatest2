@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { categories } from '../../shared/categories.js'
 import { fetchAdminEvents } from '../../shared/firebaseApi.js'
 import CategoryNavigation from '../../user/components/CategoryNavigation/CategoryNavigation.jsx'
+import PixelDataLoader from '../../user/components/UI/PixelDataLoader.jsx'
 import AdminEventCard from '../components/AdminEventCard.jsx'
 
 export default function AdminDashboardPage() {
@@ -68,11 +69,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {loading ? (
-        <div className="panel">
-          <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-            LOADING ADMIN EVENTS...
-          </p>
-        </div>
+        <PixelDataLoader label="LOADING ADMIN EVENTS" sprite="chip" />
       ) : (
         visibleCategories.map((cat) => {
           const categoryEvents = events.filter((ev) => ev.category === cat.id)

@@ -1,10 +1,8 @@
 import {
   ArrowLeft,
-  CalendarDays,
-  Coins,
-  MapPin,
-  Trophy,
-  UserCheck,
+  Mail,
+  Phone,
+  Play,
   Users,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -13,16 +11,18 @@ import { categoryById } from '../../shared/categories.js'
 import { POSITION_LABELS } from '../../shared/constants.js'
 import {
   fetchEventDetail,
+  getEventHintBySlug,
   unregisterFromEvent,
 } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
-import EventCover from '../components/EventDetails/EventCover.jsx'
+import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
+import PixelSprite from '../components/UI/PixelSprite.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
 const STATUS_LABEL = {
-  open: 'Open',
-  closed: 'Closed',
-  'coming-soon': 'Coming soon',
+  open: 'OPEN',
+  closed: 'CLOSED',
+  'coming-soon': 'SOON',
 }
 const TBA = 'To be announced'
 
@@ -77,12 +77,16 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
   }
 
   if (loading) {
+    const hint = getEventHintBySlug(slug)
     return (
-      <div className="wrap page">
-        <div className="panel">
-          <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-            LOADING EVENT...
-          </p>
+      <div className="ev-page" style={{ '--accent': hint.color }}>
+        <div className="ev-space-backdrop" aria-hidden="true">
+          <div className="ev-space-nebula" />
+          <div className="ev-space-stars ev-space-stars-far" />
+          <div className="ev-space-stars ev-space-stars-near" />
+        </div>
+        <div className="wrap">
+          <PixelDataLoader label="LOADING EVENT DETAILS" sprite={hint.sprite} />
         </div>
       </div>
     )
@@ -90,9 +94,9 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
 
   if (!event) {
     return error && error !== 'Event not found.' ? (
-      <div className="wrap page">
+      <div className="wrap page ev-page">
         <div className="alert-box err">{error}</div>
-        <Link to="/#events" className="btn btn-yellow">
+        <Link to="/#categories" className="btn btn-yellow">
           Back to events
         </Link>
       </div>
@@ -105,200 +109,288 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
   const status = event.registrationStatus ?? 'open'
   const size = event.teamSize
   const results = event.results || []
+  const coordinators =
+    Array.isArray(event.coordinators) && event.coordinators.length > 0
+      ? event.coordinators
+      : Array.isArray(cat.coordinators) && cat.coordinators.length > 0
+        ? cat.coordinators
+        : event.contact &&
+            (event.contact.name || event.contact.phone || event.contact.email)
+          ? [event.contact]
+          : []
 
-  const facts = [
-    {
-      icon: CalendarDays,
-      label: 'Date & time',
-      value:
-        [event.date, event.time].filter(Boolean).join(', ') ||
-        event.event_date ||
-        TBA,
-    },
-    { icon: MapPin, label: 'Venue', value: event.venue ?? TBA },
-    {
-      icon: Users,
-      label: 'Participation',
-      value:
-        event.eventType === 'team'
-          ? `Team${size ? ` of ${size.min}–${size.max}` : ''}`
-          : event.eventType === 'individual'
-            ? 'Individual'
-            : TBA,
-    },
-    {
-      icon: Coins,
-      label: 'Registration fee',
-      value:
-        event.registrationFee === undefined
-          ? TBA
-          : event.registrationFee === 0
-            ? 'Free'
-            : `₹${event.registrationFee}`,
-    },
-    { icon: Trophy, label: 'Prizes', value: event.prizes ?? TBA },
-    { icon: UserCheck, label: 'Eligibility', value: event.eligibility ?? TBA },
-  ]
+  const participationText =
+    event.eventType === 'team'
+      ? `Team${size ? ` (${size.min}–${size.max})` : ''}`
+      : event.eventType === 'individual'
+        ? 'Individual'
+        : TBA
+
+  const darkButtonAccent = cat.id === 'technical' || cat.id === 'esports'
 
   return (
-    <article className="wrap page" style={{ '--accent': cat.color }}>
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
-        onClick={() =>
-          window.history.state?.idx > 0
-            ? navigate(-1)
-            : navigate(`/category/${cat.id}`)
-        }
-      >
-        <ArrowLeft size={16} aria-hidden="true" /> Back to {cat.label}
-      </button>
-
-      {error && (
-        <div className="alert-box err" style={{ marginTop: '1rem' }}>
-          {error}
+    <article
+      className="ev-page"
+      style={{
+        '--accent': cat.color,
+        '--btn-fg': darkButtonAccent ? '#f8fafc' : '#050505',
+      }}
+    >
+      <div className="ev-space-backdrop" aria-hidden="true">
+        <div className="ev-space-nebula" />
+        <div className="ev-space-stars ev-space-stars-far" />
+        <div className="ev-space-stars ev-space-stars-near" />
+        <span className="ev-space-cross c1" />
+        <span className="ev-space-cross c2" />
+        <span className="ev-space-cross c3" />
+        <span className="ev-space-cross c4" />
+      </div>
+      <div className="wrap">
+        <div className="ev-topbar">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm ev-back-btn"
+            onClick={() =>
+              window.history.state?.idx > 0
+                ? navigate(-1)
+                : navigate(`/category/${cat.id}`)
+            }
+          >
+            <ArrowLeft size={15} aria-hidden="true" /> BACK TO {cat.label.toUpperCase()}
+          </button>
         </div>
-      )}
-      {feedback && (
-        <div className="alert-box ok" style={{ marginTop: '1rem' }}>
-          {feedback}
-        </div>
-      )}
 
-      <div className="detail">
-        <div>
-          <div className="detail-cover">
-            <EventCover event={event} />
+        {error && <div className="alert-box err">{error}</div>}
+        {feedback && <div className="alert-box ok">{feedback}</div>}
+
+        <header className="ev-hero">
+          <div className="ev-hero-grid" aria-hidden="true" />
+          <div className="ev-hero-scan" aria-hidden="true" />
+
+          <div className="ev-hero-hud">
+            <div className="ev-hero-cat">
+              <span className="ev-sprite-box" aria-hidden="true">
+                <PixelSprite name={cat.sprite} size={26} />
+              </span>
+              <span className="pixel ev-cat-tag">{cat.label}</span>
+            </div>
+
+            <span className={`ev-status-chip pixel is-${status}`}>
+              <i aria-hidden="true" />
+              REG: {STATUS_LABEL[status] ?? 'OPEN'}
+            </span>
           </div>
-          <span className="badge">{cat.label}</span>
-          <h1 className="pixel">{event.name}</h1>
-          <p className="lead">{event.fullDescription ?? event.description}</p>
 
-          <h2 className="pixel">Rules &amp; regulations</h2>
-          {event.rules?.length ? (
-            <ol>
-              {event.rules.map((r, idx) => (
-                <li key={`${idx}-${r}`}>{r}</li>
-              ))}
-            </ol>
-          ) : (
-            <p>Rules will be published when announced.</p>
-          )}
-          {event.judgingCriteria?.length > 0 && (
-            <>
-              <h2 className="pixel">Judging criteria</h2>
-              <ul>
-                {event.judgingCriteria.map((criterion, idx) => (
-                  <li key={`${idx}-${criterion}`}>{criterion}</li>
-                ))}
-              </ul>
-            </>
-          )}
+          <h1 className="ev-title pixel">{event.name}</h1>
 
-          <h2 className="pixel">Results</h2>
-          {results.length === 0 ? (
-            <p>
-              Results have not been announced yet. Podium winners will appear
-              here once published by the organizers.
-            </p>
-          ) : (
-            <div className="podium-list">
-              {results.map((winner) => (
-                <div key={winner.position} className="podium-row">
-                  <div>
-                    <span className="badge">
-                      {POSITION_LABELS[winner.position] ||
-                        `#${winner.position}`}
-                    </span>
-                    <div style={{ marginTop: '.45rem', fontWeight: 700 }}>
-                      {winner.name}
-                    </div>
-                    <div style={{ color: 'var(--muted)', fontSize: '.9rem' }}>
-                      Department: {winner.department}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div
-                      className="pixel"
-                      style={{ fontSize: '.7rem', color: 'var(--yellow)' }}
-                    >
-                      +{winner.individual_points ?? winner.points} player pts
-                    </div>
-                    <div
-                      className="pixel"
-                      style={{
-                        fontSize: '.62rem',
-                        color: 'var(--green)',
-                        marginTop: '.3rem',
-                      }}
-                    >
-                      +{winner.department_points ?? winner.points} dept pts (
-                      {winner.department})
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <h2 className="pixel">Contact</h2>
-          <p>
-            {event.contact
-              ? [event.contact.name, event.contact.phone, event.contact.email]
-                  .filter(Boolean)
-                  .join(' · ')
-              : 'Event coordinator details will be announced.'}
+          <p className="ev-lead">
+            {event.fullDescription ?? event.description}
           </p>
-        </div>
 
-        <aside className="panel facts">
-          <span className={`status ${status}`}>
-            Registration: {STATUS_LABEL[status]}
-          </span>
-          <dl>
-            {facts.map((f) => (
-              <div key={f.label}>
-                <dt>
-                  <f.icon size={16} aria-hidden="true" /> {f.label}
-                </dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-            <div>
-              <dt>
-                <Users size={16} aria-hidden="true" /> Registered players
-              </dt>
-              <dd>{event.registration_count ?? 0}</dd>
+          <div className="ev-hero-footer">
+            <div className="ev-hud-stat">
+              <Users size={15} aria-hidden="true" />
+              <span>{participationText}</span>
             </div>
-          </dl>
 
-          {event.is_registered ? (
-            <>
-              <div className="alert-box ok" style={{ marginBottom: 0 }}>
-                Registered as {user?.name} ({user?.department})
-                {event.registration_reference
-                  ? ` · ${event.registration_reference}`
-                  : ''}
+            <div className="ev-hero-actions">
+              {event.is_registered ? (
+                <>
+                  <div className="ev-reg-confirm is-inline">
+                    <span className="pixel ev-reg-badge">✓ REGISTERED</span>
+                    <p>
+                      {user?.name} ({user?.department})
+                      {event.registration_reference
+                        ? ` · ${event.registration_reference}`
+                        : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost ev-inline-cta"
+                    disabled={submitting}
+                    onClick={handleUnregister}
+                  >
+                    {submitting ? 'UPDATING...' : 'CANCEL REGISTRATION'}
+                  </button>
+                </>
+              ) : status === 'open' ? (
+                <Link
+                  to={`/register/${event.slug}`}
+                  className="btn btn-accent ev-inline-cta"
+                >
+                  <Play size={14} fill="currentColor" aria-hidden="true" />
+                  REGISTER NOW
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="btn ev-inline-cta"
+                  disabled
+                >
+                  {status === 'closed' ? 'REGISTRATION CLOSED' : 'OPENING SOON'}
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <div className="ev-layout is-single">
+          <div className="ev-main">
+            <section className="ev-panel" aria-labelledby="ev-rules-head">
+              <div className="ev-panel-head">
+                <h2 id="ev-rules-head" className="pixel">
+                  <span aria-hidden="true">&gt;&gt;</span> RULES &amp; REGULATIONS
+                </h2>
+                {event.rules?.length > 0 && (
+                  <span className="ev-count-tag pixel">
+                    {event.rules.length} {event.rules.length === 1 ? 'RULE' : 'RULES'}
+                  </span>
+                )}
               </div>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={submitting}
-                onClick={handleUnregister}
-              >
-                {submitting ? 'UPDATING...' : 'CANCEL REGISTRATION'}
-              </button>
-            </>
-          ) : status === 'open' ? (
-            <Link to={`/register/${event.slug}`} className="btn btn-yellow">
-              REGISTER NOW
-            </Link>
-          ) : (
-            <button type="button" className="btn" disabled>
-              {status === 'closed' ? 'Registration closed' : 'Opening soon'}
-            </button>
-          )}
-        </aside>
+
+              {event.rules?.length ? (
+                <ol className="ev-rule-list">
+                  {event.rules.map((r, idx) => (
+                    <li key={`${idx}-${r}`} className="ev-rule-item">
+                      <span className="ev-rule-num pixel" aria-hidden="true">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="ev-rule-text">{r}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="ev-empty-note">
+                  Official rules will be published here soon.
+                </p>
+              )}
+            </section>
+
+            {event.judgingCriteria?.length > 0 && (
+              <section className="ev-panel" aria-labelledby="ev-judging-head">
+                <div className="ev-panel-head">
+                  <h2 id="ev-judging-head" className="pixel">
+                    <span aria-hidden="true">&gt;&gt;</span> JUDGING CRITERIA
+                  </h2>
+                </div>
+                <ul className="ev-criteria-list">
+                  {event.judgingCriteria.map((criterion, idx) => (
+                    <li key={`${idx}-${criterion}`} className="ev-criteria-item">
+                      <span className="ev-diamond pixel" aria-hidden="true">
+                        ◆
+                      </span>
+                      <span>{criterion}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="ev-panel" aria-labelledby="ev-results-head">
+              <div className="ev-panel-head">
+                <h2 id="ev-results-head" className="pixel">
+                  <span aria-hidden="true">&gt;&gt;</span> Result
+                </h2>
+                {results.length > 0 && (
+                  <span className="ev-count-tag pixel">FINALIZED</span>
+                )}
+              </div>
+
+              {results.length === 0 ? (
+                <div className="ev-pending-box" role="status" aria-live="polite">
+                  <span className="ev-pending-led" aria-hidden="true" />
+                  <span className="pixel ev-pending-text">
+                    NOT YET ANNOUNCED
+                    <span className="ev-pending-dots" aria-hidden="true">
+                      <i>.</i>
+                      <i>.</i>
+                      <i>.</i>
+                    </span>
+                  </span>
+                </div>
+              ) : (
+                <div className="ev-podium-list">
+                  {results.map((winner) => (
+                    <div
+                      key={winner.position}
+                      className={`ev-podium-row pos-${winner.position}`}
+                    >
+                      <div className="ev-podium-left">
+                        <span className="ev-rank-badge pixel">
+                          {POSITION_LABELS[winner.position] ||
+                            `#${winner.position}`}
+                        </span>
+                        <div>
+                          <div className="ev-winner-name">{winner.name}</div>
+                          <div className="ev-winner-dept">
+                            DEPT: {winner.department}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="ev-podium-pts">
+                        <div className="pixel ev-pts-player">
+                          +{winner.individual_points ?? winner.points} PLAYER PTS
+                        </div>
+                        <div className="pixel ev-pts-dept">
+                          +{winner.department_points ?? winner.points} DEPT PTS (
+                          {winner.department})
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="ev-panel" aria-labelledby="ev-contact-head">
+              <div className="ev-panel-head">
+                <h2 id="ev-contact-head" className="pixel">
+                  <span aria-hidden="true">&gt;&gt;</span> EVENT COORDINATORS
+                </h2>
+              </div>
+
+              {coordinators.length > 0 ? (
+                <div className="ev-coord-list">
+                  {coordinators.map((coord, idx) => (
+                    <div
+                      key={`${coord.name || 'coord'}-${coord.phone || idx}`}
+                      className="ev-coord-card"
+                    >
+                      {coord.name && (
+                        <div className="ev-contact-name">{coord.name}</div>
+                      )}
+                      <div className="ev-contact-links">
+                        {coord.phone && (
+                          <a
+                            href={`tel:${coord.phone}`}
+                            className="ev-contact-chip"
+                          >
+                            <Phone size={14} aria-hidden="true" />
+                            <span>{coord.phone}</span>
+                          </a>
+                        )}
+                        {coord.email && (
+                          <a
+                            href={`mailto:${coord.email}`}
+                            className="ev-contact-chip"
+                          >
+                            <Mail size={14} aria-hidden="true" />
+                            <span>{coord.email}</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="ev-empty-note">
+                  Event coordinator contact details will be announced soon.
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
       </div>
     </article>
   )
