@@ -1120,14 +1120,6 @@ export async function setEventCompleted(slug, completed) {
 
 export async function fetchLeaderboard() {
   try {
-    const eventSnap = await getDoc(doc(db, 'events', slug))
-    if (eventSnap.exists() && eventSnap.data()?.event_completed) {
-      throw new Error('Cannot cancel registration after the event is completed.')
-    }
-    if (eventSnap.exists() && eventSnap.data()?.allow_cancel === false) {
-      throw new Error('Cancellation is currently closed for this event.')
-    }
-
     const resSnap = await getDocs(collection(db, 'results'))
 
     const deptMap = new Map()
@@ -1261,6 +1253,12 @@ export async function fetchAdminEvents() {
       }
     })
   } catch (err) {
+    console.error('[fetchAdminEvents error]', err)
+    if (err?.code === 'permission-denied') {
+      throw new Error(
+        'Firestore rules denied admin access to registrations. Verify your admin doc ID/email in Firebase Console -> Firestore -> Rules.',
+      )
+    }
     throw new Error(formatFirebaseError(err))
   }
 }
