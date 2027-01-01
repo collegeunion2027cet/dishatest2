@@ -2543,6 +2543,114 @@
   color: var(--muted);
 }
 
+/* Space Theme Category Cards Section */
+.space-cat-section {
+  position: relative;
+  overflow: hidden;
+  padding-block: 5.5rem 5rem;
+  background:
+    linear-gradient(180deg, rgba(4, 6, 13, 0) 0%, #03092c 110px, #040d3d 55%, #020722 86%, #000 100%);
+}
+
+.space-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
+.space-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 38% at 18% 28%, rgba(56, 189, 248, .18), transparent 70%),
+    radial-gradient(ellipse 46% 36% at 84% 24%, rgba(139, 92, 246, .2), transparent 70%),
+    radial-gradient(ellipse 56% 40% at 52% 72%, rgba(52, 120, 246, .16), transparent 72%);
+}
+
+.space-stars {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+}
+
+.space-stars-far {
+  background-image:
+    radial-gradient(2px 2px at 24px 36px, rgba(255, 255, 255, .75) 99%, transparent),
+    radial-gradient(2px 2px at 94px 128px, rgba(147, 197, 253, .65) 99%, transparent),
+    radial-gradient(2px 2px at 170px 64px, rgba(255, 255, 255, .6) 99%, transparent),
+    radial-gradient(2px 2px at 210px 180px, rgba(56, 189, 248, .65) 99%, transparent);
+  background-size: 240px 220px;
+  opacity: .75;
+}
+
+.space-stars-near {
+  background-image:
+    radial-gradient(3px 3px at 48px 82px, #ffffff 99%, transparent),
+    radial-gradient(3px 3px at 156px 28px, #38bdf8 99%, transparent),
+    radial-gradient(3px 3px at 262px 142px, #fde047 99%, transparent),
+    radial-gradient(3px 3px at 104px 196px, #e0f2fe 99%, transparent);
+  background-size: 310px 240px;
+  animation: space-twinkle 4.2s steps(2) infinite;
+}
+
+.space-moon {
+  position: absolute;
+  top: clamp(1.8rem, 4vw, 3.2rem);
+  left: clamp(1rem, 4vw, 4.5rem);
+  width: clamp(54px, 6vw, 84px);
+  height: auto;
+  opacity: .82;
+  filter: drop-shadow(0 0 18px rgba(148, 163, 184, .28));
+  animation: float 6s ease-in-out infinite;
+}
+
+.space-planet {
+  position: absolute;
+  top: clamp(2.5rem, 6vw, 4.5rem);
+  right: clamp(1rem, 5vw, 5rem);
+  width: clamp(68px, 7.5vw, 108px);
+  height: auto;
+  opacity: .78;
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, .3));
+  animation: float 7.5s ease-in-out infinite reverse;
+}
+
+.space-cross {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(#38bdf8, #38bdf8) center / 4px 100% no-repeat,
+    linear-gradient(#38bdf8, #38bdf8) center / 100% 4px no-repeat;
+  opacity: .75;
+  animation: blink 2.6s steps(2) infinite;
+}
+
+.space-cross.sc1 { left: 10%; top: 46%; }
+.space-cross.sc2 { right: 12%; top: 52%; animation-delay: -.8s; }
+.space-cross.sc3 { left: 7%; bottom: 18%; animation-delay: -1.4s; background: linear-gradient(#f4f3ea, #f4f3ea) center / 4px 100% no-repeat, linear-gradient(#f4f3ea, #f4f3ea) center / 100% 4px no-repeat; }
+.space-cross.sc4 { right: 8%; bottom: 22%; animation-delay: -2s; }
+.space-cross.sc5 { left: 50%; top: 10%; animation-delay: -1.1s; background: linear-gradient(#ffd447, #ffd447) center / 4px 100% no-repeat, linear-gradient(#ffd447, #ffd447) center / 100% 4px no-repeat; }
+
+@keyframes space-twinkle {
+  0%, 100% { opacity: .88; }
+  50% { opacity: .45; }
+}
+
+.space-cat-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.space-cat-section .cat-hub-head h2 {
+  text-shadow: 4px 4px 0 #000, 0 0 26px rgba(56, 189, 248, .35);
+}
+
 .cat-cards-grid {
   list-style: none;
   margin: 0;
@@ -3430,6 +3538,29 @@ html.is-screen-glitching #root {
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(5, 1fr);
     gap: 5px;
+  }
+
+  .space-cat-section {
+    padding-block: 3.4rem 3rem;
+  }
+
+  .space-moon {
+    width: 44px;
+    top: 1.2rem;
+    left: .85rem;
+    opacity: .68;
+  }
+
+  .space-planet {
+    width: 56px;
+    top: 1.4rem;
+    right: .85rem;
+    opacity: .68;
+  }
+
+  .space-cross {
+    width: 9px;
+    height: 9px;
   }
 
   .cat-hub-head {

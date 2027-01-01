@@ -147,6 +147,21 @@ const MAIN_SPOTLIGHTS = {
     accent: '#FF5DA2',
     side: 'right',
   },
+  'mx-disha': {
+    title: 'MX Disha',
+    image: '/images/events/mx-disha-main.jpg',
+    imageAlt: 'MX Disha stage finalist speaking on microphone',
+    objectPosition: '50% 72%',
+    accent: '#FFAB0A',
+  },
+  'mx-techie': {
+    title: 'MX Techie',
+    image: '/images/events/mx-techie-main.png',
+    imageAlt: 'Retro green CRT monitor displaying MX TECHIE on dark desk',
+    objectPosition: '50% 56%',
+    accent: '#A3E635',
+    side: 'right',
+  },
 }
 
 function MainEventActions({ event, status }) {
@@ -474,6 +489,7 @@ export default function HomePage({ user }) {
       return
     }
 
+    let delayTimerId = null
     let glitchTimerId = null
     let snapTimerId = null
     let rafId = null
@@ -495,53 +511,57 @@ export default function HomePage({ user }) {
 
     const fireGlitch = (direction) => {
       const now = Date.now()
-      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 1050) return
+      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 1350) return
       lastGlitchAtRef.current = now
-      lockUntilRef.current = now + 1000
+      lockUntilRef.current = now + 1350
       zoneRef.current = direction === 'down' ? 'fashion' : 'categories'
 
-      if (direction === 'down') {
-        setFashionReady(true)
-      }
-      setGlitching(true)
-      document.documentElement.classList.add('is-screen-glitching')
-
+      clearTimeout(delayTimerId)
       clearTimeout(snapTimerId)
-      snapTimerId = setTimeout(() => {
-        const navH = getNavHeight()
-        if (direction === 'down') {
-          const fashionEl = document.getElementById('main-fs-fashion-show')
-          if (fashionEl) {
-            const targetTop = Math.max(
-              0,
-              fashionEl.getBoundingClientRect().top + window.scrollY - navH,
-            )
-            window.scrollTo({ top: targetTop, behavior: 'instant' })
-          }
-        } else {
-          const catEl = document.getElementById('categories')
-          if (catEl) {
-            const catRect = catEl.getBoundingClientRect()
-            const catBottom = catRect.bottom + window.scrollY
-            const catTop = catRect.top + window.scrollY
-            const targetTop = Math.max(
-              0,
-              Math.min(
-                catTop - navH - 12,
-                catBottom - window.innerHeight + 36,
-              ),
-            )
-            window.scrollTo({ top: targetTop, behavior: 'instant' })
-          }
-        }
-        lastScrollY = window.scrollY
-      }, 210)
-
       clearTimeout(glitchTimerId)
-      glitchTimerId = setTimeout(() => {
-        setGlitching(false)
-        document.documentElement.classList.remove('is-screen-glitching')
-      }, 580)
+
+      delayTimerId = setTimeout(() => {
+        if (direction === 'down') {
+          setFashionReady(true)
+        }
+        setGlitching(true)
+        document.documentElement.classList.add('is-screen-glitching')
+
+        snapTimerId = setTimeout(() => {
+          const navH = getNavHeight()
+          if (direction === 'down') {
+            const fashionEl = document.getElementById('main-fs-fashion-show')
+            if (fashionEl) {
+              const targetTop = Math.max(
+                0,
+                fashionEl.getBoundingClientRect().top + window.scrollY - navH,
+              )
+              window.scrollTo({ top: targetTop, behavior: 'instant' })
+            }
+          } else {
+            const catEl = document.getElementById('categories')
+            if (catEl) {
+              const catRect = catEl.getBoundingClientRect()
+              const catBottom = catRect.bottom + window.scrollY
+              const catTop = catRect.top + window.scrollY
+              const targetTop = Math.max(
+                0,
+                Math.min(
+                  catTop - navH - 12,
+                  catBottom - window.innerHeight + 36,
+                ),
+              )
+              window.scrollTo({ top: targetTop, behavior: 'instant' })
+            }
+          }
+          lastScrollY = window.scrollY
+        }, 210)
+
+        glitchTimerId = setTimeout(() => {
+          setGlitching(false)
+          document.documentElement.classList.remove('is-screen-glitching')
+        }, 580)
+      }, 320)
     }
 
     const checkGate = () => {
@@ -577,6 +597,7 @@ export default function HomePage({ user }) {
     return () => {
       window.removeEventListener('scroll', onScroll)
       if (rafId !== null) cancelAnimationFrame(rafId)
+      clearTimeout(delayTimerId)
       clearTimeout(snapTimerId)
       clearTimeout(glitchTimerId)
       document.documentElement.classList.remove('is-screen-glitching')
@@ -636,29 +657,65 @@ export default function HomePage({ user }) {
       <div id="events">
         <motion.section
           id="categories"
-          className="section wrap cat-hub"
+          className="section cat-hub space-cat-section"
           aria-labelledby="events-hub-title"
           {...SLIDE_UP}
         >
-          <header className="cat-hub-head">
-            <h2 id="events-hub-title" className="pixel">
-              EVENT CATEGORIES
-            </h2>
-          </header>
+          <div className="space-backdrop" aria-hidden="true">
+            <div className="space-nebula" />
+            <div className="space-stars space-stars-far" />
+            <div className="space-stars space-stars-near" />
+            <svg className="space-moon" viewBox="0 0 16 16" shapeRendering="crispEdges">
+              <rect x="5" y="1" width="6" height="1" fill="#cbd5e1" />
+              <rect x="3" y="2" width="10" height="1" fill="#cbd5e1" />
+              <rect x="2" y="3" width="12" height="2" fill="#94a3b8" />
+              <rect x="1" y="5" width="14" height="6" fill="#94a3b8" />
+              <rect x="2" y="11" width="12" height="2" fill="#64748b" />
+              <rect x="3" y="13" width="10" height="1" fill="#64748b" />
+              <rect x="5" y="14" width="6" height="1" fill="#475569" />
+              <rect x="4" y="4" width="3" height="2" fill="#64748b" />
+              <rect x="10" y="6" width="2" height="3" fill="#475569" />
+              <rect x="5" y="9" width="3" height="2" fill="#64748b" />
+              <rect x="9" y="11" width="2" height="1" fill="#475569" />
+            </svg>
+            <svg className="space-planet" viewBox="0 0 22 14" shapeRendering="crispEdges">
+              <rect x="7" y="2" width="8" height="1" fill="#22d3ee" />
+              <rect x="6" y="3" width="10" height="2" fill="#0891b2" />
+              <rect x="5" y="5" width="12" height="4" fill="#38bdf8" />
+              <rect x="6" y="9" width="10" height="2" fill="#0284c7" />
+              <rect x="7" y="11" width="8" height="1" fill="#0369a1" />
+              <rect x="1" y="6" width="4" height="2" fill="#ffd447" />
+              <rect x="17" y="6" width="4" height="2" fill="#ffd447" />
+              <rect x="3" y="8" width="16" height="1" fill="#ffab0a" />
+            </svg>
+            <span className="space-cross sc1" />
+            <span className="space-cross sc2" />
+            <span className="space-cross sc3" />
+            <span className="space-cross sc4" />
+            <span className="space-cross sc5" />
+          </div>
 
-          {loadingEvents ? (
-            <div className="panel">
-              <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-                LOADING CATEGORIES...
-              </p>
-            </div>
-          ) : (
-            <ul className="cat-cards-grid">
-              {gridCategories.map((cat, idx) => (
-                <CategoryCard key={cat.id} cat={cat} idx={idx} />
-              ))}
-            </ul>
-          )}
+          <div className="wrap space-cat-inner">
+            <header className="cat-hub-head">
+              <h2 id="events-hub-title" className="pixel">
+                EVENT CATEGORIES
+              </h2>
+            </header>
+
+            {loadingEvents ? (
+              <div className="panel">
+                <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
+                  LOADING CATEGORIES...
+                </p>
+              </div>
+            ) : (
+              <ul className="cat-cards-grid">
+                {gridCategories.map((cat, idx) => (
+                  <CategoryCard key={cat.id} cat={cat} idx={idx} />
+                ))}
+              </ul>
+            )}
+          </div>
           <div ref={glitchGateRef} className="glitch-gate" aria-hidden="true" />
         </motion.section>
 

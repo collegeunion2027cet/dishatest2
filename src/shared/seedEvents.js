@@ -1,4 +1,4 @@
-export const SEED_VERSION = 'disha-27-rulebook-v16'
+export const SEED_VERSION = 'disha-27-rulebook-v18'
 
 // Previous placeholder slugs and combined literary slugs replaced by the official rulebook + spreadsheet events
 export const LEGACY_PLACEHOLDER_SLUGS = [
@@ -724,6 +724,7 @@ export const SEED_EVENTS = [
     slug: 'mx-disha',
     title: 'MX Disha',
     category: 'Main Events',
+    image: '/images/events/mx-disha-main.jpg',
     image_url: '/images/events/theatrical.svg',
     summary: 'Flagship personality contest featuring written test, stress interview, and live stage finale.',
     description:
@@ -749,6 +750,7 @@ export const SEED_EVENTS = [
     slug: 'mx-techie',
     title: 'MX Techie',
     category: 'Main Events',
+    image: '/images/events/mx-techie-main.png',
     image_url: '/images/events/technical.svg',
     summary: 'Multi-domain tech & science challenge from online prelims to an offline stage finale.',
     description:
