@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import PixelSprite from './PixelSprite.jsx'
 
 export default function PixelDataLoader({
@@ -7,13 +6,6 @@ export default function PixelDataLoader({
   cards = 0,
   accent = '',
 }) {
-  const [slow, setSlow] = useState(false)
-
-  useEffect(() => {
-    const id = setTimeout(() => setSlow(true), 1800)
-    return () => clearTimeout(id)
-  }, [])
-
   return (
     <div
       className="px-loader-wrap"
@@ -35,11 +27,6 @@ export default function PixelDataLoader({
                 <i>.</i>
                 <i>.</i>
               </span>
-            </div>
-            <div className="px-loader-sub">
-              {slow
-                ? 'Syncing live data from Firestore — hang tight!'
-                : 'Connecting to Disha server...'}
             </div>
           </div>
 

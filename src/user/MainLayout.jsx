@@ -1,10 +1,4 @@
-import {
-  motion,
-  MotionConfig,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useFx, useTilt } from '../shared/hooks.js'
@@ -12,22 +6,6 @@ import Backdrop from './components/Backdrop/Backdrop.jsx'
 import Footer from './components/Footer.jsx'
 import Navbar from './components/Navbar/Navbar.jsx'
 import Loader from './components/UI/Loader.jsx'
-import PixelSprite from './components/UI/PixelSprite.jsx'
-
-function ScrollBall() {
-  const { scrollYProgress } = useScroll()
-  const p = useSpring(scrollYProgress, { stiffness: 120, damping: 26 })
-  const left = useTransform(p, (v) => `calc(${v * 100}% - ${v * 26}px)`)
-  const rotate = useTransform(p, [0, 1], [0, 1800])
-  return (
-    <div className="scroll-track" aria-hidden="true">
-      <motion.div className="scroll-fill" style={{ scaleX: p }} />
-      <motion.div className="scroll-ball" style={{ left, rotate }}>
-        <PixelSprite name="soccer" size={26} />
-      </motion.div>
-    </div>
-  )
-}
 
 export default function MainLayout({ user, authError }) {
   const fx = useFx()
@@ -58,7 +36,6 @@ export default function MainLayout({ user, authError }) {
         Skip to content
       </a>
       <Navbar user={user} />
-      <ScrollBall />
       <motion.main
         id="main"
         key={pathname}

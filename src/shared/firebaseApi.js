@@ -79,13 +79,13 @@ function formatFirebaseError(err) {
     case 'auth/cancelled-popup-request':
       return 'Google sign-in request was cancelled.'
     case 'auth/operation-not-allowed':
-      return 'This sign-in provider is not enabled in Firebase Authentication yet.'
+      return 'This sign-in method is currently unavailable. Please contact the organizers.'
     case 'auth/unauthorized-domain':
-      return 'This domain is not authorized in Firebase Authentication settings.'
+      return 'Sign-in is not authorized from this website address.'
     case 'permission-denied':
-      return 'Firestore permission denied. Check your Firestore security rules for dhisha-27.'
+      return 'Permission denied. Please check that your account is signed in.'
     case 'unavailable':
-      return 'Unable to reach Firebase backend. Check your internet connection.'
+      return 'Unable to reach the server right now. Check your internet connection.'
     default:
       return err?.message || 'An unexpected error occurred.'
   }

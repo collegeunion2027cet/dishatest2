@@ -16,7 +16,6 @@ import {
 } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
 import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
-import PixelSprite from '../components/UI/PixelSprite.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
 const STATUS_LABEL = {
@@ -169,9 +168,6 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
 
           <div className="ev-hero-hud">
             <div className="ev-hero-cat">
-              <span className="ev-sprite-box" aria-hidden="true">
-                <PixelSprite name={cat.sprite} size={26} />
-              </span>
               <span className="pixel ev-cat-tag">{cat.label}</span>
             </div>
 

@@ -12,7 +12,6 @@ import LeaderboardSection from '../components/LeaderboardSection.jsx'
 import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
 import PixelScene from '../components/UI/PixelScene.jsx'
 import PixelSprite from '../components/UI/PixelSprite.jsx'
-import Quest from './Quest.jsx'
 
 const REVEAL_EASE = [0.22, 1, 0.36, 1]
 const REVEAL_VIEWPORT = { once: true, amount: 0.14 }
@@ -795,8 +794,6 @@ export default function HomePage({ user }) {
           <div className="alert-box err">{error}</div>
         </div>
       )}
-
-      <Quest events={events} />
 
       <div id="events">
         <motion.section

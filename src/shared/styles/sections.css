@@ -75,8 +75,8 @@
   width: clamp(92px, 14.5vh, 138px);
   height: auto;
   display: block;
-  -webkit-mask-image: radial-gradient(circle, #000 46%, rgba(0, 0, 0, .65) 70%, transparent 95%);
-  mask-image: radial-gradient(circle, #000 46%, rgba(0, 0, 0, .65) 70%, transparent 95%);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 24px rgba(255, 171, 10, .24));
 }
 
 .hero h1 {
@@ -275,8 +275,8 @@
   width: clamp(92px, 14.5vh, 138px);
   height: auto;
   display: block;
-  -webkit-mask-image: radial-gradient(circle, #000 46%, rgba(0, 0, 0, .65) 70%, transparent 95%);
-  mask-image: radial-gradient(circle, #000 46%, rgba(0, 0, 0, .65) 70%, transparent 95%);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 24px rgba(255, 171, 10, .24));
 }
 
 .hero h1 {
@@ -3683,7 +3683,8 @@
 .space-cat-section {
   position: relative;
   overflow: hidden;
-  padding-block: 5.5rem 5rem;
+  margin-top: clamp(7.5rem, 18vh, 14rem);
+  padding-block: clamp(6rem, 10vh, 8.5rem) 5rem;
   background: linear-gradient(180deg, transparent 0%, #000000 72px, #000000 100%);
 }
 
@@ -5080,7 +5081,8 @@ html.is-screen-glitching #root {
   }
 
   .space-cat-section {
-    padding-block: 3.4rem 3rem;
+    margin-top: clamp(5.5rem, 14vh, 9rem);
+    padding-block: 4.5rem 3rem;
   }
 
   .space-moon {

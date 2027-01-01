@@ -222,8 +222,8 @@ export default function LoginPage({
         {mode === 'signup' ? 'New player' : 'Player sign in'}
       </h1>
       <p className="note">
-        Sign in with Google or email &amp; password. Your profile, event
-        entries, and leaderboard points sync with Firebase.
+        Sign in with Google or email &amp; password to save your profile, event
+        entries, and leaderboard points.
       </p>
 
       <div className="panel">

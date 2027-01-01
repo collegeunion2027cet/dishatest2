@@ -13,7 +13,6 @@ import PixelArtStudio from '../components/MiniGames/PixelArtStudio.jsx'
 import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
 import PixelRhythmGame from '../components/MiniGames/PixelRhythmGame.jsx'
 import PixelSnakeGame from '../components/MiniGames/PixelSnakeGame.jsx'
-import PixelSprite from '../components/UI/PixelSprite.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
 const INTERACTIVE_CATEGORIES = new Set([
@@ -130,7 +129,6 @@ export default function CategoryEventsPage({ user }) {
           >
             <div className="cat-hero-meta pixel">
               <span>{categoryNum}</span>
-              <PixelSprite name={category.sprite} size={44} />
             </div>
             <h1 id="cat-page-title" className="cat-hero-title pixel">
               {category.label}

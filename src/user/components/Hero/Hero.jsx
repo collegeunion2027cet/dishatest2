@@ -1,6 +1,6 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import icon from '../../../assets/images/disha-icon.png'
+import icon from '../../../assets/images/disha-hero-logo.png'
 import { setFx, useFx } from '../../../shared/hooks.js'
 import PlayerRun from '../PlayerRun/PlayerRun.jsx'
 import PixelSprite from '../UI/PixelSprite.jsx'
@@ -80,9 +80,6 @@ export default function Hero() {
         <div className="actions">
           <Link to="/#events" className="btn btn-yellow">
             EXPLORE EVENTS
-          </Link>
-          <Link to="/?status=open#events" className="btn btn-blue">
-            REGISTER NOW
           </Link>
         </div>
         {!fx && (

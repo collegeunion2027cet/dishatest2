@@ -1,5 +1,4 @@
-import { categoryById, normalizeCategoryId } from '../../../shared/categories.js'
-import PixelSprite from '../UI/PixelSprite.jsx'
+import { normalizeCategoryId } from '../../../shared/categories.js'
 
 const SECTION_PALETTES = {
   sports: [
@@ -66,7 +65,6 @@ export default function EventCover({ event }) {
   }
 
   const catId = normalizeCategoryId(event.category)
-  const cat = categoryById(catId)
   const pool = SECTION_PALETTES[catId] || SECTION_PALETTES.miscellaneous
   const hash = Math.abs(
     [...String(event.id || event.slug || title)].reduce(
@@ -94,9 +92,6 @@ export default function EventCover({ event }) {
     >
       <div className="retro-cover-grid" aria-hidden="true" />
       <div className="retro-cover-scan" aria-hidden="true" />
-      <div className="retro-cover-sprite" aria-hidden="true">
-        <PixelSprite name={cat.sprite} size={56} />
-      </div>
       <div className="retro-cover-corners" aria-hidden="true" />
       <div className="retro-cover-inner">
         <span className={`retro-cover-title pixel ${sizeClass}`}>{title}</span>
