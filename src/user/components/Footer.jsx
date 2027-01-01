@@ -24,7 +24,7 @@ export default function Footer() {
           <nav aria-label="Categories">
             <h2 className="pixel">WORLDS</h2>
             {categories.map((c) => (
-              <Link key={c.id} to={`/?category=${c.id}#events`}>
+              <Link key={c.id} to={`/category/${c.id}`}>
                 {c.label}
               </Link>
             ))}

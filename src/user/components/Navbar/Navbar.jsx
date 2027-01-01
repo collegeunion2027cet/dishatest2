@@ -24,7 +24,9 @@ export default function Navbar({ user }) {
   const isActive = (to) => {
     if (
       to === '/#events' &&
-      (pathname.startsWith('/events') || pathname.startsWith('/register'))
+      (pathname.startsWith('/events') ||
+        pathname.startsWith('/category') ||
+        pathname.startsWith('/register'))
     ) {
       return true
     }

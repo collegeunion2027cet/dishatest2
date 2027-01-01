@@ -146,10 +146,12 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
         type="button"
         className="btn btn-ghost btn-sm"
         onClick={() =>
-          window.history.state?.idx > 0 ? navigate(-1) : navigate('/#events')
+          window.history.state?.idx > 0
+            ? navigate(-1)
+            : navigate(`/category/${cat.id}`)
         }
       >
-        <ArrowLeft size={16} aria-hidden="true" /> Back to events
+        <ArrowLeft size={16} aria-hidden="true" /> Back to {cat.label}
       </button>
 
       {error && (
@@ -175,12 +177,22 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
           <h2 className="pixel">Rules &amp; regulations</h2>
           {event.rules?.length ? (
             <ol>
-              {event.rules.map((r) => (
-                <li key={r}>{r}</li>
+              {event.rules.map((r, idx) => (
+                <li key={`${idx}-${r}`}>{r}</li>
               ))}
             </ol>
           ) : (
             <p>Rules will be published when announced.</p>
+          )}
+          {event.judgingCriteria?.length > 0 && (
+            <>
+              <h2 className="pixel">Judging criteria</h2>
+              <ul>
+                {event.judgingCriteria.map((criterion, idx) => (
+                  <li key={`${idx}-${criterion}`}>{criterion}</li>
+                ))}
+              </ul>
+            </>
           )}
 
           <h2 className="pixel">Results</h2>

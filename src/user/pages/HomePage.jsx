@@ -1,101 +1,439 @@
-import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { categories } from '../../shared/categories.js'
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
+import { User, Users } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { categories, normalizeCategoryId } from '../../shared/categories.js'
 import { fetchEvents, fetchLeaderboard } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
-import EventGrid from '../components/EventGrid/EventGrid.jsx'
-import Footballer from '../components/Footballer/Footballer.jsx'
+import EventCover from '../components/EventDetails/EventCover.jsx'
 import Hero from '../components/Hero/Hero.jsx'
 import LeaderboardSection from '../components/LeaderboardSection.jsx'
-import CategoryShowcase from '../components/MiniGames/CategoryShowcase.jsx'
-import PacManGame from '../components/MiniGames/PacManGame.jsx'
-import PixelArtStudio from '../components/MiniGames/PixelArtStudio.jsx'
+import PixelScene from '../components/UI/PixelScene.jsx'
 import PixelSprite from '../components/UI/PixelSprite.jsx'
 import Quest from './Quest.jsx'
 
-function renderCategoryFeature(category) {
-  if (category.id === 'sports') return <Footballer />
-  if (category.id === 'esports') return <PacManGame />
-  if (category.id === 'arts') return <PixelArtStudio />
-  return <CategoryShowcase category={category} />
-}
+const REVEAL_EASE = [0.22, 1, 0.36, 1]
+const REVEAL_VIEWPORT = { once: true, amount: 0.14 }
 
 const SLIDE_UP = {
-  initial: { opacity: 0, y: 110 },
+  initial: { opacity: 0, y: 90 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, amount: 0.06 },
-  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  transition: { duration: 0.55, ease: REVEAL_EASE },
 }
 
-function CategorySection({ cat, idx, catEvents }) {
-  const isFullBleed =
-    cat.id === 'sports' || cat.id === 'esports' || cat.id === 'music-dance'
+const MAIN_ACCENTS = ['#FFD447', '#FB7185', '#FF5DA2', '#22D3EE', '#A3E635', '#FF7849']
+
+function CategoryCard({ cat, idx }) {
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 65 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{
+        duration: 0.45,
+        ease: [0.22, 1, 0.36, 1],
+        delay: (idx % 3) * 0.07,
+      }}
+    >
+      <Link
+        to={`/category/${cat.id}`}
+        className={`cat-card ${cat.image ? 'cat-card-has-img' : ''}`}
+        style={{ '--accent': cat.color }}
+        aria-label={cat.label}
+      >
+        <div className="cat-card-art">
+          {cat.image ? (
+            <img
+              src={cat.image}
+              alt={cat.label}
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <>
+              <PixelScene
+                sprite={cat.sprite}
+                color={cat.color}
+                seed={idx * 41 + 7}
+                label={`${cat.label} pixel artwork`}
+              />
+              <div className="cat-card-fallback" aria-hidden="true">
+                <PixelSprite name={cat.sprite} size={46} />
+                <span className="pixel">{cat.label}</span>
+              </div>
+            </>
+          )}
+        </div>
+      </Link>
+    </motion.li>
+  )
+}
+
+const MAIN_SPOTLIGHTS = {
+  'fs-fashion-show': {
+    title: 'Fashion Show',
+    image: '/images/events/fashion-show.png',
+    imageAlt: 'Fashion Show stage performance',
+    objectPosition: '42% 14%',
+    accent: '#FFD447',
+  },
+  dance: {
+    title: 'Dance',
+    image: '/images/events/dance-main.jpg',
+    imageAlt: 'Dance crew stage performance under spotlights',
+    objectPosition: '50% 72%',
+    accent: '#FB7185',
+    side: 'right',
+  },
+  mime: {
+    title: 'Mime',
+    image: '/images/events/mime-main.jpg',
+    imageAlt: 'Mime artist in top hat',
+    objectPosition: '50% 20%',
+    accent: '#F4F3EA',
+  },
+  'street-play': {
+    title: 'Street Play',
+    image: '/images/events/street-play-main.png',
+    imageAlt: 'Street Play ensemble performers in green smoke',
+    objectPosition: '50% 68%',
+    accent: '#FF7849',
+    side: 'right',
+  },
+  'face-of-disha': {
+    title: 'Face of Disha',
+    image: '/images/events/face-of-disha-main.jpg',
+    imageAlt: 'Face of Disha crimson portrait',
+    objectPosition: '50% 45%',
+    accent: '#FF4D4D',
+  },
+  'department-magazine': {
+    title: 'Department Magazine',
+    image: '/images/events/department-magazine-main.png',
+    imageAlt: 'Handmade CET Department Magazine on desk',
+    objectPosition: '50% 56%',
+    accent: '#34D399',
+    side: 'right',
+  },
+  'disha-idol': {
+    title: 'Disha Idol',
+    image: '/images/events/disha-idol-main.jpg',
+    imageAlt: 'Stage microphone under spotlight beams',
+    objectPosition: '50% 34%',
+    accent: '#22D3EE',
+  },
+  'battle-of-bands': {
+    title: 'Battle of Bands',
+    image: '/images/events/battle-of-bands-main.jpg',
+    imageAlt: 'Live band vocalist and musicians under stage spotlights',
+    objectPosition: '50% 34%',
+    accent: '#8B5CF6',
+    side: 'right',
+  },
+  'rj-hunt': {
+    title: 'RJ Hunt',
+    image: '/images/events/rj-hunt-main.png',
+    imageAlt: 'Red-lit radio studio with ON AIR sign and condenser mic',
+    objectPosition: '50% 42%',
+    accent: '#FF4D4D',
+  },
+  'wall-painting': {
+    title: 'Wall Painting',
+    image: '/images/events/wall-painting-main.png',
+    imageAlt: 'Colorful DISHA wall mural painted in shadows',
+    objectPosition: '50% 62%',
+    accent: '#FF5DA2',
+    side: 'right',
+  },
+}
+
+function MainEventActions({ event, status }) {
+  return (
+    <div className="main-event-actions">
+      <Link to={`/events/${event.slug}`} className="btn btn-ghost">
+        View Guidelines
+      </Link>
+      {event.is_registered ? (
+        <Link to={`/events/${event.slug}`} className="btn btn-yellow">
+          Registered
+        </Link>
+      ) : status === 'open' ? (
+        <Link to={`/register/${event.slug}`} className="btn btn-accent">
+          Register Now
+        </Link>
+      ) : (
+        <button type="button" className="btn" disabled>
+          {status === 'closed' ? 'Registration Closed' : 'Coming Soon'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function useIsMobileViewport() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(max-width: 640px)').matches
+      : false,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(max-width: 640px)')
+    if (!mq) return undefined
+    const onChange = (e) => setIsMobile(e.matches)
+    setIsMobile(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  return isMobile
+}
+
+const GLITCH_CELLS = Array.from({ length: 15 }, (_, i) => i)
+
+function ScreenGlitchOverlay({ active }) {
+  if (!active || typeof document === 'undefined') return null
+  return createPortal(
+    <div className="screen-glitch-overlay" aria-hidden="true">
+      <div className="glitch-checker" />
+      <div className="glitch-pixel-blocks">
+        {GLITCH_CELLS.map((idx) => (
+          <span key={idx} className={`gp-cell gpc-${idx % 7}`} />
+        ))}
+      </div>
+      <div className="glitch-scanlines" />
+      <div className="glitch-tear t1" />
+      <div className="glitch-tear t2" />
+      <div className="glitch-tear t3" />
+      <div className="glitch-tear t4" />
+      <div className="glitch-flash" />
+    </div>,
+    document.body,
+  )
+}
+
+function SpotlightMainSection({
+  event,
+  config,
+  className = '',
+  useGlitchGate = false,
+  isMobile = false,
+}) {
+  const status = event.registrationStatus ?? 'open'
+  const TypeIcon = event.eventType === 'team' ? Users : User
+  const headingId = `main-title-${event.slug}`
+  const sectionRef = useRef(null)
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  })
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 95,
+    damping: 26,
+    mass: 0.45,
+  })
+  const imgParallaxY = useTransform(
+    smoothProgress,
+    [0, 1],
+    isMobile ? [-12, 12] : [-26, 26],
+  )
+  const imgParallaxScale = useTransform(
+    smoothProgress,
+    [0, 0.5, 1],
+    isMobile ? [1.06, 1.01, 1.05] : [1.1, 1.03, 1.08],
+  )
+  const bodyParallaxY = useTransform(
+    smoothProgress,
+    [0, 1],
+    isMobile ? [0, 0] : [22, -22],
+  )
+
+  const isRight = config.side === 'right'
+  const revealAnim = (delay = 0, extraInitial = {}, extraVisible = {}) =>
+    useGlitchGate
+      ? {}
+      : {
+          initial: { opacity: 0, y: isMobile ? 20 : 28, ...extraInitial },
+          whileInView: { opacity: 1, y: 0, ...extraVisible },
+          viewport: REVEAL_VIEWPORT,
+          transition: { duration: isMobile ? 0.45 : 0.58, delay, ease: REVEAL_EASE },
+        }
+
+  const MediaWrap = useGlitchGate ? 'div' : motion.div
+  const MediaImg = useGlitchGate ? 'img' : motion.img
+  const BodyWrap = useGlitchGate ? 'div' : motion.div
+  const Heading = useGlitchGate ? 'h2' : motion.h2
+  const Desc = useGlitchGate ? 'p' : motion.p
+  const Facts = useGlitchGate ? 'div' : motion.div
+  const ActionsWrap = useGlitchGate ? 'div' : motion.div
+
+  return (
+    <section
+      ref={sectionRef}
+      id={`main-${event.slug}`}
+      className={`fashion-show-sec ${isRight ? 'is-right' : ''} ${config.widePhoto ? 'is-wide-photo' : ''} ${className}`.trim()}
+      style={{
+        '--accent': config.accent,
+        '--spotlight-pos': config.objectPosition,
+      }}
+      aria-labelledby={headingId}
+    >
+      <div className="fashion-show-grid">
+        <MediaWrap
+          className="fashion-show-media"
+          {...(useGlitchGate
+            ? {}
+            : {
+                initial: isMobile
+                  ? { opacity: 0, y: 24 }
+                  : { opacity: 0, x: isRight ? 54 : -54 },
+                whileInView: isMobile ? { opacity: 1, y: 0 } : { opacity: 1, x: 0 },
+                viewport: REVEAL_VIEWPORT,
+                transition: { duration: isMobile ? 0.55 : 0.72, ease: REVEAL_EASE },
+              })}
+        >
+          <MediaImg
+            src={config.image}
+            alt={config.imageAlt}
+            loading="lazy"
+            decoding="async"
+            style={
+              useGlitchGate
+                ? undefined
+                : { y: imgParallaxY, scale: imgParallaxScale }
+            }
+          />
+        </MediaWrap>
+
+        <BodyWrap
+          className="fashion-show-body"
+          style={useGlitchGate ? undefined : { y: bodyParallaxY }}
+        >
+          <Heading
+            id={headingId}
+            className="fashion-show-title pixel"
+            {...revealAnim(0.06, { y: 36, clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' })}
+          >
+            {config.title}
+          </Heading>
+
+          <Desc className="main-event-desc" {...revealAnim(0.14)}>
+            {event.fullDescription || event.description || event.summary}
+          </Desc>
+
+          <Facts className="main-event-facts" {...revealAnim(0.22, { y: 22 })}>
+            <span>
+              <TypeIcon size={15} aria-hidden="true" />{' '}
+              {event.participation_type ||
+                (event.eventType === 'team' ? 'Team' : 'Individual')}
+            </span>
+          </Facts>
+
+          <ActionsWrap {...revealAnim(0.3, { y: 18 })}>
+            <MainEventActions event={event} status={status} />
+          </ActionsWrap>
+        </BodyWrap>
+      </div>
+    </section>
+  )
+}
+
+function MainEventSection({ event, idx, total, isMobile = false }) {
+  const accent = MAIN_ACCENTS[idx % MAIN_ACCENTS.length]
+  const status = event.registrationStatus ?? 'open'
+  const TypeIcon = event.eventType === 'team' ? Users : User
+  const isAlt = idx % 2 === 1
+  const secRef = useRef(null)
+
+  const { scrollYProgress } = useScroll({
+    target: secRef,
+    offset: ['start end', 'end start'],
+  })
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 95,
+    damping: 26,
+    mass: 0.45,
+  })
+  const cardParallaxY = useTransform(
+    smoothProgress,
+    [0, 1],
+    isMobile ? [0, 0] : [20, -20],
+  )
 
   return (
     <motion.section
-      id={`cat-${cat.id}`}
-      className="cat-section"
-      style={{ '--accent': cat.color }}
-      aria-labelledby={`cat-title-${cat.id}`}
-      {...SLIDE_UP}
+      ref={secRef}
+      id={`main-${event.slug}`}
+      className={`main-event-sec ${isAlt ? 'is-alt' : ''}`}
+      style={{ '--accent': accent }}
+      aria-labelledby={`main-title-${event.slug}`}
+      initial={{ opacity: 0, y: isMobile ? 42 : 72 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: isMobile ? 0.48 : 0.62, ease: REVEAL_EASE }}
     >
-      <div className="wrap">
-        <motion.header
-          className="cat-hero-head"
-          initial={{ opacity: 0, y: 60 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="cat-hero-meta pixel">
-            <span>{String(idx + 1).padStart(2, '0')}</span>
-            <PixelSprite name={cat.sprite} size={44} />
-          </div>
-          <h2 id={`cat-title-${cat.id}`} className="cat-hero-title pixel">
-            {cat.label}
-          </h2>
-          <p className="cat-count-pill pixel">
-            {catEvents.length} {catEvents.length === 1 ? 'EVENT' : 'EVENTS'}
-          </p>
-        </motion.header>
-
-        {!isFullBleed && (
-          <motion.div
-            className="cat-feature"
-            initial={{ opacity: 0, y: 75 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-          >
-            {renderCategoryFeature(cat)}
-          </motion.div>
-        )}
-      </div>
-
-      {isFullBleed && (
+      <motion.div className="wrap main-event-card" style={{ y: cardParallaxY }}>
         <motion.div
-          className="cat-feature cat-feature-full"
-          initial={{ opacity: 0, y: 75 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.08 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
+          initial={
+            isMobile
+              ? { opacity: 0, y: 20 }
+              : { opacity: 0, x: isAlt ? 44 : -44, scale: 0.96 }
+          }
+          whileInView={isMobile ? { opacity: 1, y: 0 } : { opacity: 1, x: 0, scale: 1 }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ duration: isMobile ? 0.48 : 0.65, ease: REVEAL_EASE }}
         >
-          {renderCategoryFeature(cat)}
+          <Link
+            to={`/events/${event.slug}`}
+            className="main-event-visual"
+            aria-label={`View ${event.title}`}
+          >
+            <EventCover event={event} />
+            <span className="main-event-num pixel">
+              {String(idx + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+            </span>
+          </Link>
         </motion.div>
-      )}
 
-      <div className="wrap">
-        <EventGrid events={catEvents} />
-      </div>
+        <motion.div
+          className="main-event-body"
+          initial={{ opacity: 0, y: 32 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ duration: 0.6, delay: 0.12, ease: REVEAL_EASE }}
+        >
+          <p className="main-event-kicker pixel">MAIN EVENT</p>
+          <h3 id={`main-title-${event.slug}`} className="main-event-title pixel">
+            <Link to={`/events/${event.slug}`}>{event.title || event.name}</Link>
+          </h3>
+          <p className="main-event-desc">
+            {event.fullDescription || event.description || event.summary}
+          </p>
+
+          <div className="main-event-facts">
+            <span>
+              <TypeIcon size={15} aria-hidden="true" />{' '}
+              {event.participation_type ||
+                (event.eventType === 'team' ? 'Team' : 'Individual')}
+            </span>
+          </div>
+
+          <MainEventActions event={event} status={status} />
+        </motion.div>
+      </motion.div>
     </motion.section>
   )
 }
 
 export default function HomePage({ user }) {
   useTitle()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const selectedCategory = params.get('category') || ''
+  const isMobile = useIsMobileViewport()
 
   const [events, setEvents] = useState([])
   const [leaderboard, setLeaderboard] = useState({
@@ -105,6 +443,145 @@ export default function HomePage({ user }) {
   const [loadingEvents, setLoadingEvents] = useState(true)
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(true)
   const [error, setError] = useState('')
+  const [glitching, setGlitching] = useState(false)
+  const [fashionReady, setFashionReady] = useState(false)
+  const glitchGateRef = useRef(null)
+  const lastGlitchAtRef = useRef(0)
+  const zoneRef = useRef('categories')
+  const lockUntilRef = useRef(0)
+
+  useEffect(() => {
+    if (!selectedCategory) return
+    navigate(`/category/${normalizeCategoryId(selectedCategory)}`, {
+      replace: true,
+    })
+  }, [selectedCategory, navigate])
+
+  useEffect(() => {
+    if (loadingEvents) return
+    const gate = glitchGateRef.current
+    if (!gate) {
+      setFashionReady(true)
+      return
+    }
+
+    const reducedMotion =
+      document.documentElement.dataset.fx === 'off' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    if (reducedMotion) {
+      setFashionReady(true)
+      return
+    }
+
+    let glitchTimerId = null
+    let snapTimerId = null
+    let rafId = null
+    let lastScrollY = window.scrollY
+
+    const getNavHeight = () =>
+      document.querySelector('.nav')?.getBoundingClientRect().height || 68
+
+    const initialFashion = document.getElementById('main-fs-fashion-show')
+    const navH0 = getNavHeight()
+    const inFashionInitially =
+      (initialFashion && initialFashion.getBoundingClientRect().top <= navH0 + 48) ||
+      gate.getBoundingClientRect().top <= window.innerHeight * 0.78
+
+    zoneRef.current = inFashionInitially ? 'fashion' : 'categories'
+    if (inFashionInitially) {
+      setFashionReady(true)
+    }
+
+    const fireGlitch = (direction) => {
+      const now = Date.now()
+      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 1050) return
+      lastGlitchAtRef.current = now
+      lockUntilRef.current = now + 1000
+      zoneRef.current = direction === 'down' ? 'fashion' : 'categories'
+
+      if (direction === 'down') {
+        setFashionReady(true)
+      }
+      setGlitching(true)
+      document.documentElement.classList.add('is-screen-glitching')
+
+      clearTimeout(snapTimerId)
+      snapTimerId = setTimeout(() => {
+        const navH = getNavHeight()
+        if (direction === 'down') {
+          const fashionEl = document.getElementById('main-fs-fashion-show')
+          if (fashionEl) {
+            const targetTop = Math.max(
+              0,
+              fashionEl.getBoundingClientRect().top + window.scrollY - navH,
+            )
+            window.scrollTo({ top: targetTop, behavior: 'instant' })
+          }
+        } else {
+          const catEl = document.getElementById('categories')
+          if (catEl) {
+            const catRect = catEl.getBoundingClientRect()
+            const catBottom = catRect.bottom + window.scrollY
+            const catTop = catRect.top + window.scrollY
+            const targetTop = Math.max(
+              0,
+              Math.min(
+                catTop - navH - 12,
+                catBottom - window.innerHeight + 36,
+              ),
+            )
+            window.scrollTo({ top: targetTop, behavior: 'instant' })
+          }
+        }
+        lastScrollY = window.scrollY
+      }, 210)
+
+      clearTimeout(glitchTimerId)
+      glitchTimerId = setTimeout(() => {
+        setGlitching(false)
+        document.documentElement.classList.remove('is-screen-glitching')
+      }, 580)
+    }
+
+    const checkGate = () => {
+      rafId = null
+      const curY = window.scrollY
+      const dy = curY - lastScrollY
+      lastScrollY = curY
+
+      if (Date.now() < lockUntilRef.current) return
+
+      const navH = getNavHeight()
+      const gateRect = gate.getBoundingClientRect()
+      const fashionEl = document.getElementById('main-fs-fashion-show')
+
+      if (zoneRef.current === 'categories') {
+        if (dy >= 0 && gateRect.top <= window.innerHeight * 0.78) {
+          fireGlitch('down')
+        }
+      } else if (fashionEl) {
+        const fashionTop = fashionEl.getBoundingClientRect().top
+        if (dy < 0 && fashionTop >= navH + 34) {
+          fireGlitch('up')
+        }
+      }
+    }
+
+    const onScroll = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(checkGate)
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      clearTimeout(snapTimerId)
+      clearTimeout(glitchTimerId)
+      document.documentElement.classList.remove('is-screen-glitching')
+    }
+  }, [loadingEvents])
 
   useEffect(() => {
     let cancelled = false
@@ -137,16 +614,15 @@ export default function HomePage({ user }) {
     }
   }, [user?.id])
 
-  useEffect(() => {
-    if (!selectedCategory || loadingEvents) return
-    const target = document.getElementById(`cat-${selectedCategory}`)
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' })
-    }
-  }, [selectedCategory, loadingEvents])
+  const mainEvents = events.filter((ev) => ev.category === 'main-events')
+  const gridCategories = categories.filter((c) => {
+    if (c.id === 'main-events') return false
+    return events.some((ev) => ev.category === c.id)
+  })
 
   return (
     <>
+      <ScreenGlitchOverlay active={glitching} />
       <Hero />
 
       {error && (
@@ -158,28 +634,78 @@ export default function HomePage({ user }) {
       <Quest events={events} />
 
       <div id="events">
-        {loadingEvents ? (
-          <section className="section wrap">
+        <motion.section
+          id="categories"
+          className="section wrap cat-hub"
+          aria-labelledby="events-hub-title"
+          {...SLIDE_UP}
+        >
+          <header className="cat-hub-head">
+            <h2 id="events-hub-title" className="pixel">
+              EVENT CATEGORIES
+            </h2>
+          </header>
+
+          {loadingEvents ? (
             <div className="panel">
               <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
-                LOADING EVENTS...
+                LOADING CATEGORIES...
               </p>
             </div>
-          </section>
-        ) : (
-          categories.map((cat, idx) => {
-            const catEvents = events.filter((ev) => ev.category === cat.id)
-            if (catEvents.length === 0) return null
-            return (
-              <CategorySection
-                key={cat.id}
-                cat={cat}
-                idx={idx}
-                catEvents={catEvents}
-              />
-            )
-          })
-        )}
+          ) : (
+            <ul className="cat-cards-grid">
+              {gridCategories.map((cat, idx) => (
+                <CategoryCard key={cat.id} cat={cat} idx={idx} />
+              ))}
+            </ul>
+          )}
+          <div ref={glitchGateRef} className="glitch-gate" aria-hidden="true" />
+        </motion.section>
+
+        <div id="main-events" className="main-events-wrap">
+          {loadingEvents ? (
+            <div className="wrap">
+              <div className="panel">
+                <p className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>
+                  LOADING MAIN EVENTS...
+                </p>
+              </div>
+            </div>
+          ) : (
+            mainEvents.map((ev, idx) => {
+              const spotlight = MAIN_SPOTLIGHTS[ev.slug]
+              if (spotlight) {
+                const isFashionGate = ev.slug === 'fs-fashion-show'
+                const extraClass = isFashionGate
+                  ? glitching
+                    ? 'is-glitch-entering'
+                    : fashionReady
+                      ? 'is-glitch-visible'
+                      : 'is-glitch-waiting'
+                  : ''
+                return (
+                  <SpotlightMainSection
+                    key={ev.id}
+                    event={ev}
+                    config={spotlight}
+                    useGlitchGate={isFashionGate}
+                    className={extraClass}
+                    isMobile={isMobile}
+                  />
+                )
+              }
+              return (
+                <MainEventSection
+                  key={ev.id}
+                  event={ev}
+                  idx={idx}
+                  total={mainEvents.length}
+                  isMobile={isMobile}
+                />
+              )
+            })
+          )}
+        </div>
       </div>
 
       <LeaderboardSection

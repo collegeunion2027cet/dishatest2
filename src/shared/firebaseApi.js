@@ -21,11 +21,30 @@ import * as XLSX from 'xlsx'
 import { categoryById, normalizeCategoryId } from './categories.js'
 import { CET_DEPARTMENTS } from './constants.js'
 import { auth, db, googleProvider } from './firebase.js'
-import { SEED_EVENTS } from './seedEvents.js'
+import {
+  LEGACY_PLACEHOLDER_SLUGS,
+  SEED_EVENTS,
+  SEED_VERSION,
+} from './seedEvents.js'
 
 const VALID_DEPT_CODES = new Set(CET_DEPARTMENTS.map((d) => d.code))
 const pendingUserInit = new Map()
 let seedPromise = null
+const SEED_BY_SLUG = new Map(
+  SEED_EVENTS.map((ev, idx) => [ev.slug, { ...ev, order: idx + 1, seed_version: SEED_VERSION }]),
+)
+const LEGACY_SLUG_SET = new Set(LEGACY_PLACEHOLDER_SLUGS)
+
+function mergeSeedEvent(row) {
+  const slug = row?.slug || row?.id
+  const seed = slug ? SEED_BY_SLUG.get(slug) : null
+  if (!seed) return row
+  return {
+    ...row,
+    ...seed,
+    id: slug,
+  }
+}
 
 function formatFirebaseError(err) {
   const code = err?.code || ''
@@ -102,31 +121,77 @@ function normalizeUserDoc(uid, data, firebaseUser = null) {
 
 async function ensureEventsSeeded() {
   const eventsCol = collection(db, 'events')
-  const snap = await getDocs(eventsCol)
-  if (!snap.empty) {
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-  }
+  let snap = await getDocs(eventsCol)
+  const existingMap = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]))
 
-  if (!seedPromise) {
-    seedPromise = (async () => {
-      const batch = writeBatch(db)
-      SEED_EVENTS.forEach((ev, idx) => {
-        const ref = doc(db, 'events', ev.slug)
-        batch.set(ref, {
-          ...ev,
-          id: ev.slug,
-          order: idx + 1,
-        })
+  const missingEvents = SEED_EVENTS.filter((ev) => !existingMap.has(ev.slug))
+  const staleEvents = SEED_EVENTS.filter((ev) => {
+    const existing = existingMap.get(ev.slug)
+    return existing && existing.seed_version !== SEED_VERSION
+  })
+  const legacyDocIds = snap.docs
+    .map((d) => d.id)
+    .filter((id) => LEGACY_SLUG_SET.has(id))
+
+  if (missingEvents.length > 0 || staleEvents.length > 0 || legacyDocIds.length > 0) {
+    if (!seedPromise) {
+      seedPromise = (async () => {
+        if (missingEvents.length > 0) {
+          try {
+            const batch = writeBatch(db)
+            for (const ev of missingEvents) {
+              const seed = SEED_BY_SLUG.get(ev.slug)
+              batch.set(doc(db, 'events', ev.slug), {
+                ...seed,
+                id: ev.slug,
+              })
+            }
+            await batch.commit()
+          } catch {
+            // Fall back to in-memory seed catalog if unauthenticated/rules disallow create
+          }
+        }
+
+        if (staleEvents.length > 0 || legacyDocIds.length > 0) {
+          try {
+            const syncBatch = writeBatch(db)
+            for (const ev of staleEvents) {
+              const seed = SEED_BY_SLUG.get(ev.slug)
+              syncBatch.set(
+                doc(db, 'events', ev.slug),
+                { ...seed, id: ev.slug },
+                { merge: true },
+              )
+            }
+            for (const legacyId of legacyDocIds) {
+              syncBatch.delete(doc(db, 'events', legacyId))
+            }
+            await syncBatch.commit()
+          } catch {
+            // Firestore rules may lock updates/deletes on events; in-memory merge handles display
+          }
+        }
+      })().finally(() => {
+        seedPromise = null
       })
-      await batch.commit()
-    })().finally(() => {
-      seedPromise = null
-    })
+    }
+
+    await seedPromise
+    snap = await getDocs(eventsCol)
   }
 
-  await seedPromise
-  const seededSnap = await getDocs(eventsCol)
-  return seededSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  const bySlug = new Map()
+  for (const ev of SEED_EVENTS) {
+    bySlug.set(ev.slug, { ...SEED_BY_SLUG.get(ev.slug), id: ev.slug })
+  }
+  for (const d of snap.docs) {
+    const data = { id: d.id, ...d.data() }
+    const slug = data.slug || d.id
+    if (LEGACY_SLUG_SET.has(slug)) continue
+    bySlug.set(slug, mergeSeedEvent(data))
+  }
+
+  return Array.from(bySlug.values())
 }
 
 function sortEvents(list) {
@@ -182,6 +247,7 @@ function serializeEvent(row, registeredSlugs = new Set(), resultsMap = new Map()
     description: row.summary || row.description,
     fullDescription: row.description || row.summary,
     rules: Array.isArray(row.rules) ? row.rules : [],
+    judgingCriteria: Array.isArray(row.judgingCriteria) ? row.judgingCriteria : [],
     venue: row.venue,
     event_date: row.event_date,
     date: row.date,
@@ -548,11 +614,14 @@ export async function fetchEventDetail(slug, userId = null) {
   try {
     await ensureEventsSeeded()
     const eventSnap = await getDoc(doc(db, 'events', slug))
-    if (!eventSnap.exists()) {
+    const seedFallback = !LEGACY_SLUG_SET.has(slug) ? SEED_BY_SLUG.get(slug) : null
+    if (!eventSnap.exists() && !seedFallback) {
       throw new Error('Event not found.')
     }
 
-    const eventRow = { id: eventSnap.id, ...eventSnap.data() }
+    const eventRow = mergeSeedEvent(
+      eventSnap.exists() ? { id: eventSnap.id, ...eventSnap.data() } : { ...seedFallback, id: slug },
+    )
 
     const [regsSnap, resultsSnap] = await Promise.all([
       getDocs(
@@ -824,10 +893,13 @@ export async function fetchAdminEventDetail(slug) {
   try {
     await ensureEventsSeeded()
     const eventSnap = await getDoc(doc(db, 'events', slug))
-    if (!eventSnap.exists()) {
+    const seedFallback = !LEGACY_SLUG_SET.has(slug) ? SEED_BY_SLUG.get(slug) : null
+    if (!eventSnap.exists() && !seedFallback) {
       throw new Error('Event not found.')
     }
-    const event = { id: eventSnap.id, ...eventSnap.data() }
+    const event = mergeSeedEvent(
+      eventSnap.exists() ? { id: eventSnap.id, ...eventSnap.data() } : { ...seedFallback, id: slug },
+    )
     const categoryId = normalizeCategoryId(event.category)
 
     const [regsSnap, resSnap] = await Promise.all([

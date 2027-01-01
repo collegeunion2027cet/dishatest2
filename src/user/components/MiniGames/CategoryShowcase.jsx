@@ -59,7 +59,7 @@ function TechBitPuzzle() {
 }
 
 export default function CategoryShowcase({ category }) {
-  if (category.id === 'music-dance') return <PixelPiano />
+  if (category.id === 'music') return <PixelPiano />
   if (category.id === 'technical') return <TechBitPuzzle />
 
   return (

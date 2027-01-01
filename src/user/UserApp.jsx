@@ -5,6 +5,7 @@ import {
   subscribeAuthState,
 } from '../shared/firebaseApi.js'
 import MainLayout from './MainLayout.jsx'
+import CategoryEventsPage from './pages/CategoryEventsPage.jsx'
 import EventDetailPage from './pages/EventDetailPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
@@ -73,6 +74,10 @@ export default function UserApp() {
       >
         <Route index element={<HomePage user={authState.user} />} />
         <Route path="events" element={<ToSection id="events" />} />
+        <Route
+          path="category/:categoryId"
+          element={<CategoryEventsPage user={authState.user} />}
+        />
         <Route
           path="events/:slug"
           element={
