@@ -501,6 +501,8 @@ export default function HomePage({ user }) {
     let snapTimerId = null
     let chargeResetTimer = null
     let touchLastY = null
+    let scrollRafId = null
+    let lastScrollY = window.scrollY
 
     const getNavHeight = () =>
       document.querySelector('.nav')?.getBoundingClientRect().height || 68
@@ -537,9 +539,9 @@ export default function HomePage({ user }) {
 
     const fireGlitch = (direction) => {
       const now = Date.now()
-      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 1050) return
+      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 660) return
       lastGlitchAtRef.current = now
-      lockUntilRef.current = now + 1000
+      lockUntilRef.current = now + 660
       downChargeRef.current = 0
       upChargeRef.current = 0
       zoneRef.current = direction === 'down' ? 'fashion' : 'categories'
@@ -553,15 +555,71 @@ export default function HomePage({ user }) {
       clearTimeout(snapTimerId)
       snapTimerId = setTimeout(() => {
         const targetTop =
-          direction === 'down' ? getFashionTopY() : getStopScrollY()
+          direction === 'down'
+            ? getFashionTopY()
+            : Math.max(0, getStopScrollY() - (isMobile ? 72 : 0))
         window.scrollTo({ top: targetTop, behavior: 'instant' })
+        lastScrollY = window.scrollY
       }, 210)
 
       clearTimeout(glitchTimerId)
       glitchTimerId = setTimeout(() => {
         setGlitching(false)
         document.documentElement.classList.remove('is-screen-glitching')
+        lastScrollY = window.scrollY
       }, 580)
+    }
+
+    if (isMobile) {
+      const checkMobileScroll = () => {
+        scrollRafId = null
+        if (Date.now() < lockUntilRef.current) {
+          lastScrollY = window.scrollY
+          return
+        }
+
+        const curY = window.scrollY
+        const dy = curY - lastScrollY
+        lastScrollY = curY
+
+        const catBottom = catInner.getBoundingClientRect().bottom
+        const fashionRect = fashionEl.getBoundingClientRect()
+        const navH = getNavHeight()
+
+        if (zoneRef.current === 'categories') {
+          if (dy >= 0 && catBottom <= window.innerHeight * 0.88) {
+            if (fashionRect.bottom <= 0) {
+              zoneRef.current = 'fashion'
+              setFashionReady(true)
+            } else {
+              fireGlitch('down')
+            }
+          }
+        } else {
+          if (dy < 0 && fashionRect.top >= navH + 24) {
+            if (curY < 100) {
+              zoneRef.current = 'categories'
+            } else {
+              fireGlitch('up')
+            }
+          }
+        }
+      }
+
+      const onMobileScroll = () => {
+        if (scrollRafId !== null) return
+        scrollRafId = window.requestAnimationFrame(checkMobileScroll)
+      }
+
+      window.addEventListener('scroll', onMobileScroll, { passive: true })
+      return () => {
+        window.removeEventListener('scroll', onMobileScroll)
+        if (scrollRafId !== null) window.cancelAnimationFrame(scrollRafId)
+        clearTimeout(chargeResetTimer)
+        clearTimeout(snapTimerId)
+        clearTimeout(glitchTimerId)
+        document.documentElement.classList.remove('is-screen-glitching')
+      }
     }
 
     const handleStepDelta = (deltaY, event, multiplier = 1) => {
@@ -579,10 +637,11 @@ export default function HomePage({ user }) {
           event.preventDefault()
           if (Math.abs(curY - stopY) > 2) {
             window.scrollTo({ top: stopY, behavior: 'instant' })
+            lastScrollY = window.scrollY
           }
           downChargeRef.current += Math.min(Math.abs(deltaY) * multiplier, 95)
           resetChargesSoon()
-          if (downChargeRef.current >= 220) {
+          if (downChargeRef.current >= 180) {
             fireGlitch('down')
           }
         } else if (deltaY < 0 && curY < stopY - 20) {
@@ -599,10 +658,11 @@ export default function HomePage({ user }) {
           event.preventDefault()
           if (Math.abs(curY - fashionTopY) > 2) {
             window.scrollTo({ top: fashionTopY, behavior: 'instant' })
+            lastScrollY = window.scrollY
           }
           upChargeRef.current += Math.min(Math.abs(deltaY) * multiplier, 95)
           resetChargesSoon()
-          if (upChargeRef.current >= 180) {
+          if (upChargeRef.current >= 150) {
             fireGlitch('up')
           }
         } else if (deltaY > 0 && curY > fashionTopY + 24) {
@@ -634,20 +694,36 @@ export default function HomePage({ user }) {
     }
 
     const onScroll = () => {
-      if (Date.now() < lockUntilRef.current) return
+      if (Date.now() < lockUntilRef.current) {
+        lastScrollY = window.scrollY
+        return
+      }
       const curY = window.scrollY
+      const dy = curY - lastScrollY
+      lastScrollY = curY
       const stopY = getStopScrollY()
       const fashionTopY = getFashionTopY()
+      const fashionRect = fashionEl.getBoundingClientRect()
 
-      if (curY > stopY + 140) {
+      if (curY > stopY + 48) {
         setFashionReady(true)
       }
-      if (zoneRef.current === 'categories' && curY > fashionTopY + 120) {
-        // Direct anchor/scrollbar jump past Fashion Show: reveal cleanly without trapping
-        zoneRef.current = 'fashion'
-        setFashionReady(true)
-      } else if (zoneRef.current === 'fashion' && curY < stopY - 120) {
-        zoneRef.current = 'categories'
+
+      if (zoneRef.current === 'categories') {
+        if (curY > stopY + 48) {
+          if (fashionRect.bottom <= 0) {
+            zoneRef.current = 'fashion'
+            setFashionReady(true)
+          } else if (curY <= fashionTopY + window.innerHeight * 0.55) {
+            fireGlitch('down')
+          }
+        }
+      } else {
+        if (dy < 0 && curY < fashionTopY - 36 && curY >= stopY - 260) {
+          fireGlitch('up')
+        } else if (curY < stopY - 260) {
+          zoneRef.current = 'categories'
+        }
       }
     }
 
@@ -663,12 +739,13 @@ export default function HomePage({ user }) {
       window.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('touchend', onTouchEnd)
       window.removeEventListener('scroll', onScroll)
+      if (scrollRafId !== null) window.cancelAnimationFrame(scrollRafId)
       clearTimeout(chargeResetTimer)
       clearTimeout(snapTimerId)
       clearTimeout(glitchTimerId)
       document.documentElement.classList.remove('is-screen-glitching')
     }
-  }, [loadingEvents])
+  }, [loadingEvents, isMobile])
 
   useEffect(() => {
     let cancelled = false
