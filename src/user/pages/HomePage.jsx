@@ -639,6 +639,9 @@ export default function HomePage({ user }) {
       const stopY = getStopScrollY()
       const fashionTopY = getFashionTopY()
 
+      if (curY > stopY + 140) {
+        setFashionReady(true)
+      }
       if (zoneRef.current === 'categories' && curY > fashionTopY + 120) {
         // Direct anchor/scrollbar jump past Fashion Show: reveal cleanly without trapping
         zoneRef.current = 'fashion'

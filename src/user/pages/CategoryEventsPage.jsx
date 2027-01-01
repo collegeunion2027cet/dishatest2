@@ -10,6 +10,8 @@ import Footballer from '../components/Footballer/Footballer.jsx'
 import CategoryShowcase from '../components/MiniGames/CategoryShowcase.jsx'
 import PacManGame from '../components/MiniGames/PacManGame.jsx'
 import PixelArtStudio from '../components/MiniGames/PixelArtStudio.jsx'
+import PixelRhythmGame from '../components/MiniGames/PixelRhythmGame.jsx'
+import PixelSnakeGame from '../components/MiniGames/PixelSnakeGame.jsx'
 import PixelSprite from '../components/UI/PixelSprite.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
@@ -18,7 +20,9 @@ const INTERACTIVE_CATEGORIES = new Set([
   'esports',
   'music',
   'arts',
+  'dance',
   'technical',
+  'miscellaneous',
 ])
 
 const FULL_BLEED_CATEGORIES = new Set(['sports', 'esports', 'music'])
@@ -27,6 +31,8 @@ function renderCategoryFeature(category) {
   if (category.id === 'sports') return <Footballer />
   if (category.id === 'esports') return <PacManGame />
   if (category.id === 'arts') return <PixelArtStudio />
+  if (category.id === 'dance') return <PixelRhythmGame />
+  if (category.id === 'miscellaneous') return <PixelSnakeGame />
   return <CategoryShowcase category={category} />
 }
 

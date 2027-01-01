@@ -56,7 +56,13 @@ export const categories = [
     sprite: 'book',
     image: '/images/categories/literary.png',
   },
-  { id: 'miscellaneous', label: 'Miscellaneous Events', color: '#c7c9e8', sprite: 'block' },
+  {
+    id: 'miscellaneous',
+    label: 'Miscellaneous Events',
+    color: '#c7c9e8',
+    sprite: 'block',
+    image: '/images/categories/miscellaneous.png',
+  },
 ]
 
 const LEGACY_CATEGORY_MAP = {
