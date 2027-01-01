@@ -1432,25 +1432,6 @@
   animation: blink 3s ease-in-out infinite;
 }
 
-.bd-floor {
-  position: absolute;
-  inset: auto 0 0;
-  height: 34vh;
-  perspective: 280px;
-  overflow: hidden;
-  opacity: .18;
-  mask-image: linear-gradient(transparent, #000);
-}
-
-.bd-floor i {
-  position: absolute;
-  inset: 0 -50% -60px;
-  transform: rotateX(62deg);
-  transform-origin: bottom;
-  background: linear-gradient(#8b5cf6 2px, transparent 2px) 0 0 / 100% 48px, linear-gradient(90deg, #8b5cf6 2px, transparent 2px) 0 0 / 64px 100%;
-  animation: floor 2.4s linear infinite;
-}
-
 .bd-shape {
   position: absolute;
   width: var(--s);
@@ -1526,25 +1507,6 @@
 
 .twinkling {
   animation: blink 3s ease-in-out infinite;
-}
-
-.bd-floor {
-  position: absolute;
-  inset: auto 0 0;
-  height: 34vh;
-  perspective: 280px;
-  overflow: hidden;
-  opacity: .35;
-  mask-image: linear-gradient(transparent, #000);
-}
-
-.bd-floor i {
-  position: absolute;
-  inset: 0 -50% -60px;
-  transform: rotateX(62deg);
-  transform-origin: bottom;
-  background: linear-gradient(#8b5cf6 2px, transparent 2px) 0 0 / 100% 48px, linear-gradient(90deg, #8b5cf6 2px, transparent 2px) 0 0 / 64px 100%;
-  animation: floor 2.4s linear infinite;
 }
 
 .bd-shape {
@@ -1637,12 +1599,6 @@
 @keyframes tumble {
   to {
     transform: rotateX(360deg) rotateY(720deg);
-  }
-}
-
-@keyframes floor {
-  to {
-    background-position: 0 48px, 0 0;
   }
 }
 

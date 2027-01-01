@@ -1,4 +1,4 @@
-import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
+import { motion, useInView, useScroll, useSpring, useTransform } from 'framer-motion'
 import { User, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -267,13 +267,15 @@ function SpotlightMainSection({
   )
 
   const isRight = config.side === 'right'
+  const isInView = useInView(sectionRef, { once: true, amount: 0.08 })
   const revealAnim = (delay = 0, extraInitial = {}, extraVisible = {}) =>
     useGlitchGate
       ? {}
       : {
           initial: { opacity: 0, y: isMobile ? 20 : 28, ...extraInitial },
-          whileInView: { opacity: 1, y: 0, ...extraVisible },
-          viewport: REVEAL_VIEWPORT,
+          animate: isInView
+            ? { opacity: 1, y: 0, ...extraVisible }
+            : { opacity: 0, y: isMobile ? 20 : 28, ...extraInitial },
           transition: { duration: isMobile ? 0.45 : 0.58, delay, ease: REVEAL_EASE },
         }
 
@@ -305,8 +307,11 @@ function SpotlightMainSection({
                 initial: isMobile
                   ? { opacity: 0, y: 24 }
                   : { opacity: 0, x: isRight ? 54 : -54 },
-                whileInView: isMobile ? { opacity: 1, y: 0 } : { opacity: 1, x: 0 },
-                viewport: REVEAL_VIEWPORT,
+                animate: isInView
+                  ? { opacity: 1, x: 0, y: 0 }
+                  : isMobile
+                    ? { opacity: 0, y: 24 }
+                    : { opacity: 0, x: isRight ? 54 : -54 },
                 transition: { duration: isMobile ? 0.55 : 0.72, ease: REVEAL_EASE },
               })}
         >
@@ -330,7 +335,7 @@ function SpotlightMainSection({
           <Heading
             id={headingId}
             className="fashion-show-title pixel"
-            {...revealAnim(0.06, { y: 36, clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' })}
+            {...revealAnim(0.06, { y: 32 })}
           >
             {config.title}
           </Heading>
@@ -460,10 +465,12 @@ export default function HomePage({ user }) {
   const [error, setError] = useState('')
   const [glitching, setGlitching] = useState(false)
   const [fashionReady, setFashionReady] = useState(false)
-  const glitchGateRef = useRef(null)
+  const catInnerRef = useRef(null)
   const lastGlitchAtRef = useRef(0)
   const zoneRef = useRef('categories')
   const lockUntilRef = useRef(0)
+  const downChargeRef = useRef(0)
+  const upChargeRef = useRef(0)
 
   useEffect(() => {
     if (!selectedCategory) return
@@ -474,8 +481,9 @@ export default function HomePage({ user }) {
 
   useEffect(() => {
     if (loadingEvents) return
-    const gate = glitchGateRef.current
-    if (!gate) {
+    const catInner = catInnerRef.current
+    const fashionEl = document.getElementById('main-fs-fashion-show')
+    if (!catInner || !fashionEl) {
       setFashionReady(true)
       return
     }
@@ -489,115 +497,170 @@ export default function HomePage({ user }) {
       return
     }
 
-    let delayTimerId = null
     let glitchTimerId = null
     let snapTimerId = null
-    let rafId = null
-    let lastScrollY = window.scrollY
+    let chargeResetTimer = null
+    let touchLastY = null
 
     const getNavHeight = () =>
       document.querySelector('.nav')?.getBoundingClientRect().height || 68
 
-    const initialFashion = document.getElementById('main-fs-fashion-show')
-    const navH0 = getNavHeight()
-    const inFashionInitially =
-      (initialFashion && initialFashion.getBoundingClientRect().top <= navH0 + 48) ||
-      gate.getBoundingClientRect().top <= window.innerHeight * 0.78
+    const getStopScrollY = () =>
+      Math.max(
+        0,
+        catInner.getBoundingClientRect().bottom +
+          window.scrollY -
+          window.innerHeight +
+          36,
+      )
 
-    zoneRef.current = inFashionInitially ? 'fashion' : 'categories'
-    if (inFashionInitially) {
+    const getFashionTopY = () =>
+      Math.max(
+        0,
+        fashionEl.getBoundingClientRect().top + window.scrollY - getNavHeight(),
+      )
+
+    if (window.scrollY >= getFashionTopY() - 48) {
+      zoneRef.current = 'fashion'
       setFashionReady(true)
+    } else {
+      zoneRef.current = 'categories'
+    }
+
+    const resetChargesSoon = () => {
+      clearTimeout(chargeResetTimer)
+      chargeResetTimer = setTimeout(() => {
+        downChargeRef.current = 0
+        upChargeRef.current = 0
+      }, 900)
     }
 
     const fireGlitch = (direction) => {
       const now = Date.now()
-      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 1350) return
+      if (now < lockUntilRef.current || now - lastGlitchAtRef.current < 1050) return
       lastGlitchAtRef.current = now
-      lockUntilRef.current = now + 1350
+      lockUntilRef.current = now + 1000
+      downChargeRef.current = 0
+      upChargeRef.current = 0
       zoneRef.current = direction === 'down' ? 'fashion' : 'categories'
 
-      clearTimeout(delayTimerId)
+      if (direction === 'down') {
+        setFashionReady(true)
+      }
+      setGlitching(true)
+      document.documentElement.classList.add('is-screen-glitching')
+
       clearTimeout(snapTimerId)
+      snapTimerId = setTimeout(() => {
+        const targetTop =
+          direction === 'down' ? getFashionTopY() : getStopScrollY()
+        window.scrollTo({ top: targetTop, behavior: 'instant' })
+      }, 210)
+
       clearTimeout(glitchTimerId)
-
-      delayTimerId = setTimeout(() => {
-        if (direction === 'down') {
-          setFashionReady(true)
-        }
-        setGlitching(true)
-        document.documentElement.classList.add('is-screen-glitching')
-
-        snapTimerId = setTimeout(() => {
-          const navH = getNavHeight()
-          if (direction === 'down') {
-            const fashionEl = document.getElementById('main-fs-fashion-show')
-            if (fashionEl) {
-              const targetTop = Math.max(
-                0,
-                fashionEl.getBoundingClientRect().top + window.scrollY - navH,
-              )
-              window.scrollTo({ top: targetTop, behavior: 'instant' })
-            }
-          } else {
-            const catEl = document.getElementById('categories')
-            if (catEl) {
-              const catRect = catEl.getBoundingClientRect()
-              const catBottom = catRect.bottom + window.scrollY
-              const catTop = catRect.top + window.scrollY
-              const targetTop = Math.max(
-                0,
-                Math.min(
-                  catTop - navH - 12,
-                  catBottom - window.innerHeight + 36,
-                ),
-              )
-              window.scrollTo({ top: targetTop, behavior: 'instant' })
-            }
-          }
-          lastScrollY = window.scrollY
-        }, 210)
-
-        glitchTimerId = setTimeout(() => {
-          setGlitching(false)
-          document.documentElement.classList.remove('is-screen-glitching')
-        }, 580)
-      }, 320)
+      glitchTimerId = setTimeout(() => {
+        setGlitching(false)
+        document.documentElement.classList.remove('is-screen-glitching')
+      }, 580)
     }
 
-    const checkGate = () => {
-      rafId = null
+    const handleStepDelta = (deltaY, event, multiplier = 1) => {
+      if (Date.now() < lockUntilRef.current) {
+        event.preventDefault()
+        return
+      }
+
       const curY = window.scrollY
-      const dy = curY - lastScrollY
-      lastScrollY = curY
-
-      if (Date.now() < lockUntilRef.current) return
-
-      const navH = getNavHeight()
-      const gateRect = gate.getBoundingClientRect()
-      const fashionEl = document.getElementById('main-fs-fashion-show')
 
       if (zoneRef.current === 'categories') {
-        if (dy >= 0 && gateRect.top <= window.innerHeight * 0.78) {
-          fireGlitch('down')
+        upChargeRef.current = 0
+        const stopY = getStopScrollY()
+        if (deltaY > 0 && curY + deltaY * 0.6 >= stopY && curY <= stopY + 280) {
+          event.preventDefault()
+          if (Math.abs(curY - stopY) > 2) {
+            window.scrollTo({ top: stopY, behavior: 'instant' })
+          }
+          downChargeRef.current += Math.min(Math.abs(deltaY) * multiplier, 95)
+          resetChargesSoon()
+          if (downChargeRef.current >= 220) {
+            fireGlitch('down')
+          }
+        } else if (deltaY < 0 && curY < stopY - 20) {
+          downChargeRef.current = 0
         }
-      } else if (fashionEl) {
-        const fashionTop = fashionEl.getBoundingClientRect().top
-        if (dy < 0 && fashionTop >= navH + 34) {
-          fireGlitch('up')
+      } else {
+        downChargeRef.current = 0
+        const fashionTopY = getFashionTopY()
+        if (
+          deltaY < 0 &&
+          curY + deltaY * 0.6 <= fashionTopY &&
+          curY >= fashionTopY - 240
+        ) {
+          event.preventDefault()
+          if (Math.abs(curY - fashionTopY) > 2) {
+            window.scrollTo({ top: fashionTopY, behavior: 'instant' })
+          }
+          upChargeRef.current += Math.min(Math.abs(deltaY) * multiplier, 95)
+          resetChargesSoon()
+          if (upChargeRef.current >= 180) {
+            fireGlitch('up')
+          }
+        } else if (deltaY > 0 && curY > fashionTopY + 24) {
+          upChargeRef.current = 0
         }
       }
     }
 
-    const onScroll = () => {
-      if (rafId !== null) return
-      rafId = requestAnimationFrame(checkGate)
+    const onWheel = (e) => {
+      handleStepDelta(e.deltaY, e, 1)
     }
 
+    const onTouchStart = (e) => {
+      if (e.touches.length === 1) {
+        touchLastY = e.touches[0].clientY
+      }
+    }
+
+    const onTouchMove = (e) => {
+      if (e.touches.length !== 1 || touchLastY === null) return
+      const curTouchY = e.touches[0].clientY
+      const deltaY = touchLastY - curTouchY
+      touchLastY = curTouchY
+      handleStepDelta(deltaY, e, 1.8)
+    }
+
+    const onTouchEnd = () => {
+      touchLastY = null
+    }
+
+    const onScroll = () => {
+      if (Date.now() < lockUntilRef.current) return
+      const curY = window.scrollY
+      const stopY = getStopScrollY()
+      const fashionTopY = getFashionTopY()
+
+      if (zoneRef.current === 'categories' && curY > fashionTopY + 120) {
+        // Direct anchor/scrollbar jump past Fashion Show: reveal cleanly without trapping
+        zoneRef.current = 'fashion'
+        setFashionReady(true)
+      } else if (zoneRef.current === 'fashion' && curY < stopY - 120) {
+        zoneRef.current = 'categories'
+      }
+    }
+
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
+
     return () => {
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
       window.removeEventListener('scroll', onScroll)
-      if (rafId !== null) cancelAnimationFrame(rafId)
-      clearTimeout(delayTimerId)
+      clearTimeout(chargeResetTimer)
       clearTimeout(snapTimerId)
       clearTimeout(glitchTimerId)
       document.documentElement.classList.remove('is-screen-glitching')
@@ -695,7 +758,7 @@ export default function HomePage({ user }) {
             <span className="space-cross sc5" />
           </div>
 
-          <div className="wrap space-cat-inner">
+          <div ref={catInnerRef} className="wrap space-cat-inner">
             <header className="cat-hub-head">
               <h2 id="events-hub-title" className="pixel">
                 EVENT CATEGORIES
@@ -716,7 +779,6 @@ export default function HomePage({ user }) {
               </ul>
             )}
           </div>
-          <div ref={glitchGateRef} className="glitch-gate" aria-hidden="true" />
         </motion.section>
 
         <div id="main-events" className="main-events-wrap">
