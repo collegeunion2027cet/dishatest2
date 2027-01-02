@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { Menu, User, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import icon from '../../../assets/images/disha-icon.png'
+import heroLogo from '../../../assets/images/disha-hero-logo.png'
 
 const links = [
   { label: 'Home', to: '/' },
@@ -13,12 +13,20 @@ const links = [
 export default function Navbar({ user }) {
   const { pathname, hash, key } = useLocation()
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
 
-  useEffect(() => setOpen(false), [key])
+  useEffect(() => setOpen(false), [key, pathname, hash])
+
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && setOpen(false)
+    const onScroll = () => setScrolled(window.scrollY > 12)
+    onScroll()
     window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('keydown', esc)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   const isActive = (to) => {
@@ -35,40 +43,61 @@ export default function Navbar({ user }) {
   }
 
   return (
-    <header className="nav">
+    <header className={`nav${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
       <div className="wrap nav-inner">
-        <Link to="/" className="brand">
-          <img src={icon} alt="" width="44" height="44" />
-          <span className="pixel">
-            DISHA<small>CET 2027</small>
+        <Link to="/" className="brand" onClick={() => setOpen(false)}>
+          <img
+            src={heroLogo}
+            alt=""
+            className="brand-logo"
+            width="38"
+            height="38"
+          />
+          <span className="pixel brand-text">
+            DISHA&apos;27
+            <small>CET FRESHERS&apos; FEST</small>
           </span>
         </Link>
+
         <button
+          type="button"
           className="nav-toggle"
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-controls="main-nav"
           aria-label={open ? 'Close menu' : 'Open menu'}
         >
-          {open ? <X /> : <Menu />}
+          {open ? <X size={20} /> : <Menu size={20} />}
         </button>
+
         <nav id="main-nav" className={open ? 'open' : ''} aria-label="Main">
-          {links.map((l) => (
-            <Link
-              key={l.label}
-              to={l.to}
-              className={isActive(l.to) ? 'active' : ''}
-              aria-current={isActive(l.to) ? 'page' : undefined}
-            >
-              {l.label}
-              {isActive(l.to) && (
-                <motion.span layoutId="nav-marker" className="nav-marker" />
-              )}
-            </Link>
-          ))}
-          <Link to={user ? '/profile' : '/login'} className="btn btn-yellow btn-sm">
-            <User size={16} aria-hidden="true" />
-            {user ? user.name?.split(' ')[0] || 'Player' : 'Login / Register'}
+          <div className="nav-links-group">
+            {links.map((l) => {
+              const active = isActive(l.to)
+              return (
+                <Link
+                  key={l.label}
+                  to={l.to}
+                  className={active ? 'active' : ''}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {l.label}
+                  {active && (
+                    <motion.span layoutId="nav-marker" className="nav-marker" />
+                  )}
+                </Link>
+              )
+            })}
+          </div>
+
+          <Link
+            to={user ? '/profile' : '/login'}
+            className="btn btn-yellow btn-sm nav-cta"
+            onClick={() => setOpen(false)}
+          >
+            <User size={15} aria-hidden="true" />
+            <span>{user ? user.name?.split(' ')[0] || 'Profile' : 'Login'}</span>
           </Link>
         </nav>
       </div>

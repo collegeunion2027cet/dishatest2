@@ -1,4 +1,4 @@
-import icon from '../../assets/images/disha-icon.png'
+import heroLogo from '../../assets/images/disha-hero-logo.png'
 import { navigate } from '../../shared/router.js'
 
 export default function AdminHeader({ admin, onLogout }) {
@@ -13,7 +13,7 @@ export default function AdminHeader({ admin, onLogout }) {
             navigate('/admin')
           }}
         >
-          <img src={icon} alt="" width="32" height="32" />
+          <img src={heroLogo} alt="" width="32" height="32" style={{ objectFit: 'contain' }} />
           <span>
             DISHA &apos;27
             <small>Admin Console</small>

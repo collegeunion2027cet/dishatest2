@@ -1,4 +1,4 @@
-export const SEED_VERSION = 'disha-27-rulebook-v19'
+export const SEED_VERSION = 'disha-27-rulebook-v20'
 
 // Previous placeholder slugs and combined literary slugs replaced by the official rulebook + spreadsheet events
 export const LEGACY_PLACEHOLDER_SLUGS = [
@@ -128,13 +128,7 @@ export const SEED_EVENTS = [
     summary: 'Fast-paced 5-a-side turf knockout exclusively for CET freshers.',
     description:
       'Represent your department in the Disha Football tournament on the CET ground. High-tempo halves with penalty shootouts in case of a tie.',
-    rules: [
-      'Open exclusively to first-year CET students with valid college ID.',
-      'Each squad consists of 5 on-field players and up to 3 rolling substitutes.',
-      'Match duration: two halves of 10 minutes each.',
-      'Referee decisions on fouls and off-pitch calls are final.',
-      'Reporting time is 20 minutes prior to the scheduled kickoff.',
-    ],
+    rules: [],
     venue: 'CET Main Ground',
     event_date: 'To be announced',
     participation_type: 'Team (5 + 3)',
@@ -151,12 +145,7 @@ export const SEED_EVENTS = [
     summary: 'Inter-department 6-a-side volleyball knockout tournament.',
     description:
       'Rally, block, and spike for your department in the Disha Volleyball tournament on the CET outdoor court.',
-    rules: [
-      'Open exclusively to first-year CET students with valid college ID.',
-      'Standard 6 players on court per team with rolling substitutions as announced.',
-      'Knockout format with best-of-three sets (points format as notified on fixture day).',
-      'Referee calls on net touches, rotations, and line calls are final.',
-    ],
+    rules: [],
     venue: 'CET Volleyball Court',
     event_date: 'To be announced',
     participation_type: 'Team (6 + 4)',
@@ -173,12 +162,7 @@ export const SEED_EVENTS = [
     summary: 'Short-format hard-tennis / turf gully cricket knockout.',
     description:
       'Quick-fire overs, one-tip-one-hand twists, and street-cricket intensity across department squads.',
-    rules: [
-      'Open exclusively to first-year CET students with valid college ID.',
-      'Team size, over limits, and local boundary/one-hand rules will be briefed by umpires before toss.',
-      'Reporting 15 minutes prior to fixture time is mandatory.',
-      'Umpire decisions are final and binding.',
-    ],
+    rules: [],
     venue: 'CET Cricket Nets / Quadrangle',
     event_date: 'To be announced',
     participation_type: 'Team (6–8)',
@@ -195,12 +179,7 @@ export const SEED_EVENTS = [
     summary: 'Department strength and coordination showdown on the rope.',
     description:
       'Anchor down and pull together in the high-energy inter-department Tug of War contest.',
-    rules: [
-      'Open exclusively to first-year CET students with valid college ID.',
-      'Team strength and combined weight/category guidelines will be announced by the Sports committee.',
-      'No sitting, locking the rope around the body, or unauthorised cleats permitted.',
-      'Best of 3 pulls per fixture; judges’ calls on line fouls are final.',
-    ],
+    rules: [],
     venue: 'CET Main Ground',
     event_date: 'To be announced',
     participation_type: 'Team (8)',
@@ -217,11 +196,7 @@ export const SEED_EVENTS = [
     summary: 'Singles / doubles indoor court badminton championship.',
     description:
       'Test speed, drops, and smashes in the Disha Badminton tournament at the Indoor Stadium.',
-    rules: [
-      'Standard BWF scoring rules; knockout bracket format (15 or 21 points per set as notified).',
-      'Non-marking indoor court shoes are strictly mandatory.',
-      'Participants must bring their own badminton rackets; shuttles will be provided.',
-    ],
+    rules: [],
     venue: 'Indoor Stadium',
     event_date: 'To be announced',
     participation_type: 'Individual / Doubles',
@@ -238,12 +213,7 @@ export const SEED_EVENTS = [
     summary: 'Singles knockout table tennis championship.',
     description:
       'Test your reflexes and spin control in the Disha Singles Table Tennis Championship at the Indoor Sports Complex.',
-    rules: [
-      'Best of 3 sets (11 points each) up to quarter-finals; best of 5 for semis and finals.',
-      'ITTF standard service and scoring rules apply.',
-      'Participants are encouraged to bring their own rackets; spare paddles will be available.',
-      'Non-marking indoor footwear is mandatory.',
-    ],
+    rules: [],
     venue: 'Indoor Stadium',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -259,11 +229,7 @@ export const SEED_EVENTS = [
     summary: 'Full-court / 3x3 inter-department basketball knockout.',
     description:
       'Fast breaks, perimeter shooting, and tight defence on the CET basketball court.',
-    rules: [
-      'Open exclusively to first-year CET students with valid college ID.',
-      'FIBA standard rules apply; quarter durations and 3x3/5v5 bracket details will be notified before tip-off.',
-      'Proper basketball/sports shoes and jersey/bib numbers are required.',
-    ],
+    rules: [],
     venue: 'CET Basketball Court',
     event_date: 'To be announced',
     participation_type: 'Team (5 + 3)',
@@ -280,11 +246,7 @@ export const SEED_EVENTS = [
     summary: 'Rapid Swiss / knockout board battle of wits.',
     description:
       'Outthink your opponents across rapid time-control rounds in the Disha Chess championship.',
-    rules: [
-      'FIDE Rapid rules apply; touch-move rule will be strictly enforced.',
-      'Time control and Swiss/knockout pairing count will be announced at the venue.',
-      'Electronic devices, chess engines, and outside assistance are strictly prohibited.',
-    ],
+    rules: [],
     venue: 'Indoor Complex / Hall',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -300,11 +262,7 @@ export const SEED_EVENTS = [
     summary: 'Singles / doubles knockout carrom board championship.',
     description:
       'Precision strikes, queen cover combos, and clean board sweeps under official carrom rules.',
-    rules: [
-      'Standard ICF Carrom rules apply for queen cover, fouls, and board scoring.',
-      'Powder will be supplied by the organisers; personal strikers meeting standard size/weight are permitted.',
-      'Umpire decisions on thumb fouls or touching pieces are final.',
-    ],
+    rules: [],
     venue: 'Indoor Complex / Common Room',
     event_date: 'To be announced',
     participation_type: 'Individual / Pair',
@@ -321,11 +279,7 @@ export const SEED_EVENTS = [
     summary: 'Balance endurance challenge — last rider across the finish line wins.',
     description:
       'Maintain razor-sharp balance while moving as slowly as possible without touching the ground or crossing your lane.',
-    rules: [
-      'Cycles will be provided at the venue (or verified by coordinators).',
-      'Touching the ground with a foot, stepping outside the marked lane, or reversing leads to immediate elimination.',
-      'The last participant remaining upright to cross the finish line wins the heat.',
-    ],
+    rules: [],
     venue: 'CET Main Road / Quadrangle',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -341,11 +295,7 @@ export const SEED_EVENTS = [
     summary: 'High-stakes 1-over knockout cricket blitz.',
     description:
       'Six balls to score big, six balls to defend — instant tie-breaker cricket drama.',
-    rules: [
-      'Each team gets exactly 1 over (6 legal deliveries) to bat and 1 over to bowl.',
-      'A maximum of 2 wickets allowed per batting innings.',
-      'Standard super-over rules apply in case of a tied score.',
-    ],
+    rules: [],
     venue: 'CET Main Ground / Nets',
     event_date: 'To be announced',
     participation_type: 'Team (3)',
@@ -362,11 +312,7 @@ export const SEED_EVENTS = [
     summary: 'Sudden-death spot-kick showdown: keeper vs striker.',
     description:
       'Pure nerve from the penalty spot — step up with your team or solo pair and bury the winner.',
-    rules: [
-      'Standard penalty spot distance and goalkeeper line rules apply.',
-      'Each team takes 3 or 5 alternating kicks (as announced by referees), followed by sudden death if tied.',
-      'Stuttering run-ups that violate FIFA penalty rules will be retaken or penalised.',
-    ],
+    rules: [],
     venue: 'CET Main Ground',
     event_date: 'To be announced',
     participation_type: 'Team / Pair',
@@ -383,11 +329,7 @@ export const SEED_EVENTS = [
     summary: 'Classic strength, grit, and fun fitness challenge.',
     description:
       'Complete endurance, agility, and quirky strength tasks to claim the Mr. Ponjikkara crown.',
-    rules: [
-      'Individual event open to CET first-year students.',
-      'Specific physical challenges and scoring criteria will be announced at the arena.',
-      'Participants must wear sports attire and follow safety directions from coordinators.',
-    ],
+    rules: [],
     venue: 'CET Ground / Activity Zone',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -403,12 +345,7 @@ export const SEED_EVENTS = [
     summary: 'Head-to-head strength showdown across weight brackets.',
     description:
       'Step up to the table and prove your raw grip and technique in a single-elimination arm wrestling bracket.',
-    rules: [
-      'Participants will be weighed in before bracket seeding.',
-      'Elbows must remain firmly planted on the pad throughout the bout.',
-      'Two consecutive fouls result in disqualification for that round.',
-      'Both right-arm and open category rounds will be conducted as announced.',
-    ],
+    rules: [],
     venue: 'Student Activity Porch',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -620,15 +557,31 @@ export const SEED_EVENTS = [
     description:
       'Compete across online prelims, semi-finals, and live karaoke finals in Eastern (fast, melody, semi-classical) and Western tracks.',
     rules: [
-      'Includes two categories: Eastern and Western (preliminary round conducted online).',
-      'Open to participants of all genders, with a single category for all participants.',
-      'Maximum duration of each performance in Round 2 (Semi-finals) and Finals is 5 minutes.',
-      'Eastern Semi-finals: participants must prepare one fast song, one melody, and one semi-classical song.',
-      'Eastern Finals: participants must prepare one fast song and one semi-classical song.',
-      'Songs with vulgar, offensive, or inappropriate lyrics are strictly prohibited.',
-      'All participants must perform using karaoke tracks. Failure to do so will result in disqualification.',
-      'Participants must report to the venue at least 15 minutes before their scheduled performance.',
-      'Any failure to adhere to the above guidelines may result in disqualification at the discretion of the organizers.',
+      'Eastern — Round 2 (Semi-finals): The competition is open to participants of all genders, with a single category for all participants.',
+      'Eastern — Round 2 (Semi-finals): The maximum duration of each performance is 5 minutes.',
+      'Eastern — Round 2 (Semi-finals): Participants must prepare one fast song, one melody, and one semi-classical song.',
+      'Eastern — Round 2 (Semi-finals): Songs with vulgar, offensive, or inappropriate lyrics are strictly prohibited.',
+      'Eastern — Round 2 (Semi-finals): All participants must perform using karaoke tracks. Failure to do so will result in disqualification.',
+      'Eastern — Round 2 (Semi-finals): Participants must report to the venue at least 15 minutes before their scheduled performance.',
+      'Eastern — FINALS: The competition is open to participants of all genders, with a single category for all participants.',
+      'Eastern — FINALS: The maximum duration of each performance is 5 minutes.',
+      'Eastern — FINALS: Participants must prepare one fast song and one semi-classical song.',
+      'Eastern — FINALS: Songs with vulgar, offensive, or inappropriate lyrics are strictly prohibited.',
+      'Eastern — FINALS: All participants must perform using karaoke tracks. Failure to do so will result in disqualification.',
+      'Eastern — FINALS: Participants must report to the venue at least 15 minutes before their scheduled performance.',
+      'Eastern: (Preliminary round will be conducted online.)',
+      'Western — Round 2 (Semi-finals): The competition is open to participants of all genders, with a single category for all participants.',
+      'Western — Round 2 (Semi-finals): The maximum duration of each performance is 5 minutes.',
+      'Western — Round 2 (Semi-finals): Songs with vulgar, offensive, or inappropriate lyrics are strictly prohibited.',
+      'Western — Round 2 (Semi-finals): All participants must perform using karaoke tracks. Failure to do so will result in disqualification.',
+      'Western — Round 2 (Semi-finals): Participants must report to the venue at least 15 minutes before their scheduled performance.',
+      'Western — FINALS: The competition is open to participants of all genders, with a single category for all participants.',
+      'Western — FINALS: The maximum duration of each performance is 5 minutes.',
+      'Western — FINALS: Songs with vulgar, offensive, or inappropriate lyrics are strictly prohibited.',
+      'Western — FINALS: All participants must perform using karaoke tracks. Failure to do so will result in disqualification.',
+      'Western — FINALS: Participants must report to the venue at least 15 minutes before their scheduled performance.',
+      'Western: (Preliminary round will be conducted online.)',
+      'Note: Any failure to adhere to the above guidelines may result in disqualification at the discretion of the organizers.',
     ],
     venue: 'Online Prelims / Main Stage',
     event_date: 'To be announced',
@@ -3018,11 +2971,7 @@ export const SEED_EVENTS = [
     summary: 'Men’s and Women’s 100-metre track sprint.',
     description:
       'Pure explosive speed down the straightaway in separate Men’s and Women’s 100m heats and finals.',
-    rules: [
-      'Open exclusively to first-year CET students; conducted separately for Men and Women.',
-      'Standard track false-start rules and lane discipline apply.',
-      'Spikes/running shoes and proper sports attire are required; report at call room 15 minutes before heat start.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3038,11 +2987,7 @@ export const SEED_EVENTS = [
     summary: 'Men’s and Women’s 200-metre curve-and-straight sprint.',
     description:
       'Combine bend-running control with top-end finishing speed in the 200m Men’s and Women’s track event.',
-    rules: [
-      'Conducted separately for Men and Women under standard track lane rules.',
-      'Staying within the assigned lane throughout the race is mandatory.',
-      'Stepping onto or across the inner lane line on the curve results in disqualification.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3058,11 +3003,7 @@ export const SEED_EVENTS = [
     summary: '4x100m Men’s and Women’s baton relay race.',
     description:
       'Four sprinters per department team racing clean baton exchanges across 400 metres.',
-    rules: [
-      'Four runners per team; conducted separately for Men and Women.',
-      'Baton exchanges must occur strictly inside the marked takeover zone.',
-      'Dropping the baton or impeding adjacent lanes results in disqualification.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Team (4)',
@@ -3079,11 +3020,7 @@ export const SEED_EVENTS = [
     summary: 'Co-ed 4-runner department baton relay.',
     description:
       'Combined Men & Women department sprint squad tearing around the CET track with synchronized baton handoffs.',
-    rules: [
-      'Team of 4 runners (2 Men and 2 Women) representing a department.',
-      'Standard baton-passing zone and lane rules apply throughout.',
-      'Order of legs must be declared before marshal check-in.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Team (4 Mixed)',
@@ -3100,11 +3037,7 @@ export const SEED_EVENTS = [
     summary: 'Field throw distance competition in the shotput circle.',
     description:
       'Generate maximum explosive power from the circle and launch the shot cleanly within the landing sector.',
-    rules: [
-      'Shot weight as per Men’s / Women’s division standards.',
-      'The put must start from close to the neck/chin without dropping the elbow below the horizontal plane.',
-      'Each athlete gets 3 trials (top qualifiers advance to final throws); exiting from the rear half of the circle only after landing is mandatory.',
-    ],
+    rules: [],
     venue: 'CET Throwing Sector',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3120,11 +3053,7 @@ export const SEED_EVENTS = [
     summary: 'Vertical bar clearance field competition.',
     description:
       'Take off from one foot and clear progressively raised bar heights without dislodging the crossbar.',
-    rules: [
-      'Take-off must be from one foot only.',
-      'Maximum 3 consecutive failed attempts before elimination.',
-      'Countback on misses at previous heights breaks ties.',
-    ],
+    rules: [],
     venue: 'CET High Jump Pit',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3140,11 +3069,7 @@ export const SEED_EVENTS = [
     summary: 'Runway sprint and sandpit leap for maximum distance.',
     description:
       'Hit the take-off board cleanly at full pace and maximize flight distance into the pit.',
-    rules: [
-      'Stepping past the take-off board line (plasticine indicator) counts as a foul jump.',
-      'Distance is measured from the take-off line to the nearest mark made in the sandpit by any part of the body.',
-      'Each athlete gets 3 preliminary attempts; best valid jump determines ranking.',
-    ],
+    rules: [],
     venue: 'CET Long Jump Pit',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3160,11 +3085,7 @@ export const SEED_EVENTS = [
     summary: 'Timed race-walking endurance track event.',
     description:
       'Maintain strict continuous ground contact and straight-leg stride mechanics over the set track laps.',
-    rules: [
-      'One foot must maintain visible contact with the ground at all times (no running/jogging).',
-      'Judges issue cautions/warnings for lifting or bent-knee infractions; three red cards lead to disqualification.',
-      'Race distance (e.g., 1500m/2000m) will be announced at marshal check-in.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3180,11 +3101,7 @@ export const SEED_EVENTS = [
     summary: 'Middle-distance 1500-metre track endurance race.',
     description:
       'Pace your laps strategically and save a final kick over the last 200 metres in the 1500m distance race.',
-    rules: [
-      'Group/waterfall start on the CET athletics track; open to eligible CET freshers.',
-      'Impeding or pushing another runner results in disqualification.',
-      'Proper running footwear is mandatory.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3200,11 +3117,7 @@ export const SEED_EVENTS = [
     summary: 'Long-distance 3000-metre track stamina showdown.',
     description:
       'Test aerobic endurance, discipline, and mental grit across 3000 metres on the CET track.',
-    rules: [
-      'Group start; lap counters will track every participant’s progress.',
-      'Runners must stay within the track oval and yield outer/inner space cleanly when lapped.',
-      'Finish order is determined strictly by torso crossing the finish line.',
-    ],
+    rules: [],
     venue: 'CET Athletics Track',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3220,11 +3133,7 @@ export const SEED_EVENTS = [
     summary: 'Combined multi-discipline endurance athletics challenge.',
     description:
       'Switch gears between consecutive endurance legs in Disha’s signature Biathlon challenge.',
-    rules: [
-      'Event format and distances/stages will be briefed by the Athletics coordinators prior to start.',
-      'Participants must complete all stages sequentially within official course markers.',
-      'Referee and marshal timings are final.',
-    ],
+    rules: [],
     venue: 'CET Main Ground / Track',
     event_date: 'To be announced',
     participation_type: 'Individual',
@@ -3240,11 +3149,7 @@ export const SEED_EVENTS = [
     summary: 'Hop, step, and jump sandpit field event.',
     description:
       'Execute a rhythmic hop, step, and jump sequence off the runway board for maximum total distance.',
-    rules: [
-      'Must follow the official hop (same foot landing), step (opposite foot), and jump sequence into the sandpit.',
-      'Touching the foul line at take-off invalidates the attempt.',
-      'Measured to the nearest mark made in the pit; best of 3 valid jumps counts.',
-    ],
+    rules: [],
     venue: 'CET Long Jump Pit',
     event_date: 'To be announced',
     participation_type: 'Individual',
