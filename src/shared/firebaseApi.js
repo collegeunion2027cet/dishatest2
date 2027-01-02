@@ -903,26 +903,21 @@ export async function fetchEventDetail(slug, userId = null) {
       eventSnap.exists() ? { id: eventSnap.id, ...eventSnap.data() } : { ...seedFallback, id: slug },
     )
 
-    const [regsSnap, resultsSnap] = await Promise.all([
-      getDocs(
-        query(collection(db, 'registrations'), where('event_slug', '==', slug)),
-      ),
+    const [ownRegSnap, resultsSnap] = await Promise.all([
+      userId
+        ? getDoc(doc(db, 'registrations', `${slug}_${userId}`)).catch(() => null)
+        : Promise.resolve(null),
       getDocs(query(collection(db, 'results'), where('event_slug', '==', slug))),
     ])
 
     const registeredSlugs = new Set()
     let registeredAt = null
     let registrationReference = null
-    if (userId) {
-      for (const d of regsSnap.docs) {
-        const reg = d.data()
-        if (reg.user_id === userId) {
-          registeredSlugs.add(slug)
-          registeredAt = reg.created_at || null
-          registrationReference = reg.reference || null
-          break
-        }
-      }
+    if (ownRegSnap?.exists()) {
+      const reg = ownRegSnap.data()
+      registeredSlugs.add(slug)
+      registeredAt = reg.created_at || null
+      registrationReference = reg.reference || null
     }
 
     const results = resultsSnap.docs
@@ -933,7 +928,7 @@ export async function fetchEventDetail(slug, userId = null) {
 
     return {
       ...serializeEvent(eventRow, registeredSlugs, resultsMap),
-      registration_count: regsSnap.size,
+      registration_count: registeredSlugs.size,
       registered_at: registeredAt,
       registration_reference: registrationReference,
     }

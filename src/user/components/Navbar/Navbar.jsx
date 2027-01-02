@@ -3,6 +3,7 @@ import { Menu, User, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import heroLogo from '../../../assets/images/disha-hero-logo.png'
+import { useAuthModal } from '../../AuthModalContext.jsx'
 
 const links = [
   { label: 'Home', to: '/' },
@@ -11,6 +12,7 @@ const links = [
 ]
 
 export default function Navbar({ user }) {
+  const { requireLogin } = useAuthModal()
   const { pathname, hash, key } = useLocation()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -94,7 +96,12 @@ export default function Navbar({ user }) {
           <Link
             to={user ? '/profile' : '/login'}
             className="btn btn-yellow btn-sm nav-cta"
-            onClick={() => setOpen(false)}
+            onClick={(e) => {
+              setOpen(false)
+              if (!user && !requireLogin('/profile')) {
+                e.preventDefault()
+              }
+            }}
           >
             <User size={15} aria-hidden="true" />
             <span>{user ? user.name?.split(' ')[0] || 'Profile' : 'Login'}</span>

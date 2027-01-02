@@ -6484,3 +6484,54 @@ html.is-screen-glitching #root {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Login popup modal */
+.auth-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, .82);
+  backdrop-filter: blur(6px);
+}
+
+.auth-modal-card {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: #060810;
+  border: 2px solid #2b3a6b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .92);
+}
+
+.auth-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: .9rem;
+}
+
+.auth-modal-head h2 {
+  margin: 0;
+  font-size: .95rem;
+  color: var(--yellow);
+}
+
+.auth-modal-close {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  border: 2px solid #2b3a6b;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.auth-modal-close:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}

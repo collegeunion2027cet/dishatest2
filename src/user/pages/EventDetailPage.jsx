@@ -15,6 +15,7 @@ import {
   unregisterFromEvent,
 } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
+import { useAuthModal } from '../AuthModalContext.jsx'
 import PixelDataLoader from '../components/UI/PixelDataLoader.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 
@@ -26,6 +27,7 @@ const STATUS_LABEL = {
 const TBA = 'To be announced'
 
 export default function EventDetailPage({ user, onRegistrationChanged }) {
+  const { requireLogin } = useAuthModal()
   const { slug } = useParams()
   const navigate = useNavigate()
   const [event, setEvent] = useState(null)
@@ -78,6 +80,15 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
     }
   }
 
+  useEffect(() => {
+    if (!loading && !event && /permission|signed in/i.test(error || '')) {
+      navigate('/login', {
+        replace: true,
+        state: { from: `/events/${slug}` },
+      })
+    }
+  }, [loading, event, error, navigate, slug])
+
   if (loading) {
     const hint = getEventHintBySlug(slug)
     return (
@@ -98,9 +109,18 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
     return error && error !== 'Event not found.' ? (
       <div className="wrap page ev-page">
         <div className="alert-box err">{error}</div>
-        <Link to="/#categories" className="btn btn-yellow">
-          Back to events
-        </Link>
+        <div className="actions" style={{ justifyContent: 'flex-start' }}>
+          <Link
+            to="/login"
+            state={{ from: `/events/${slug}` }}
+            className="btn btn-yellow"
+          >
+            Login
+          </Link>
+          <Link to="/#categories" className="btn btn-ghost">
+            Back to events
+          </Link>
+        </div>
       </div>
     ) : (
       <NotFoundPage />
@@ -252,6 +272,11 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
                 <Link
                   to={`/register/${event.slug}`}
                   className="btn btn-accent ev-inline-cta"
+                  onClick={(e) => {
+                    if (!user && !requireLogin(`/register/${event.slug}`)) {
+                      e.preventDefault()
+                    }
+                  }}
                 >
                   <Play size={14} fill="currentColor" aria-hidden="true" />
                   REGISTER NOW

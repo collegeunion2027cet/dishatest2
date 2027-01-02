@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import {
   refreshCurrentUser,
   subscribeAuthState,
 } from '../shared/firebaseApi.js'
+import { AuthModalContext } from './AuthModalContext.jsx'
+import LoginModal from './components/LoginModal.jsx'
 import MainLayout from './MainLayout.jsx'
 import CategoryEventsPage from './pages/CategoryEventsPage.jsx'
 import EventDetailPage from './pages/EventDetailPage.jsx'
@@ -18,11 +26,16 @@ function ToSection({ id }) {
 }
 
 export default function UserApp() {
+  const navigate = useNavigate()
   const [authState, setAuthState] = useState({
     loading: true,
     user: null,
     registrations: [],
     error: '',
+  })
+  const [loginPrompt, setLoginPrompt] = useState({
+    open: false,
+    redirectTo: '',
   })
 
   useEffect(() => {
@@ -65,8 +78,33 @@ export default function UserApp() {
     })
   }
 
+  const requireLogin = useCallback(
+    (redirectTo) => {
+      if (authState.user) return true
+      setLoginPrompt({ open: true, redirectTo: redirectTo || '' })
+      return false
+    },
+    [authState.user],
+  )
+
+  const handleModalAuthSuccess = (data) => {
+    const target = loginPrompt.redirectTo
+    handleAuthSuccess(data)
+    setLoginPrompt({ open: false, redirectTo: '' })
+    if (data.needsProfileCompletion) {
+      navigate('/profile', {
+        state: target ? { from: target } : undefined,
+      })
+      return
+    }
+    if (target) {
+      navigate(target)
+    }
+  }
+
   return (
-    <Routes>
+    <AuthModalContext.Provider value={{ requireLogin }}>
+      <Routes>
       <Route
         element={
           <MainLayout user={authState.user} authError={authState.error} />
@@ -137,5 +175,11 @@ export default function UserApp() {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
+    <LoginModal
+      open={loginPrompt.open}
+      onClose={() => setLoginPrompt({ open: false, redirectTo: '' })}
+      onSuccess={handleModalAuthSuccess}
+    />
+  </AuthModalContext.Provider>
   )
 }

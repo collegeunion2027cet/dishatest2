@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { categories, normalizeCategoryId } from '../../shared/categories.js'
 import { fetchEvents, fetchLeaderboard } from '../../shared/firebaseApi.js'
 import { useTitle } from '../../shared/hooks.js'
+import { useAuthModal } from '../AuthModalContext.jsx'
 import EventCover from '../components/EventDetails/EventCover.jsx'
 import Hero from '../components/Hero/Hero.jsx'
 import LeaderboardSection from '../components/LeaderboardSection.jsx'
@@ -129,7 +130,7 @@ const MAIN_SPOTLIGHTS = {
     image: '/images/events/battle-of-bands-main.jpg',
     imageAlt: 'Live band vocalist and musicians under stage spotlights',
     objectPosition: '50% 34%',
-    accent: '#8B5CF6',
+    accent: '#FFFFFF',
     side: 'right',
   },
   'rj-hunt': {
@@ -165,17 +166,43 @@ const MAIN_SPOTLIGHTS = {
 }
 
 function MainEventActions({ event, status }) {
+  const { requireLogin } = useAuthModal()
+  const eventPath = `/events/${event.slug}`
+  const registerPath = `/register/${event.slug}`
+
+  const guardNav = (target) => (e) => {
+    if (!requireLogin(target)) {
+      e.preventDefault()
+    }
+  }
+
   return (
     <div className="main-event-actions">
-      <Link to={`/events/${event.slug}`} className="btn btn-ghost">
+      <Link
+        to={eventPath}
+        className="btn btn-ghost"
+        onClick={guardNav(eventPath)}
+      >
         View Guidelines
       </Link>
-      {event.is_registered ? (
-        <Link to={`/events/${event.slug}`} className="btn btn-yellow">
+      {event.event_completed ? (
+        <button type="button" className="btn" disabled>
+          Event Completed
+        </button>
+      ) : event.is_registered ? (
+        <Link
+          to={eventPath}
+          className="btn btn-yellow"
+          onClick={guardNav(eventPath)}
+        >
           Registered
         </Link>
       ) : status === 'open' ? (
-        <Link to={`/register/${event.slug}`} className="btn btn-accent">
+        <Link
+          to={registerPath}
+          className="btn btn-accent"
+          onClick={guardNav(registerPath)}
+        >
           Register Now
         </Link>
       ) : (
@@ -362,11 +389,18 @@ function SpotlightMainSection({
 }
 
 function MainEventSection({ event, idx, total, isMobile = false }) {
+  const { requireLogin } = useAuthModal()
   const accent = MAIN_ACCENTS[idx % MAIN_ACCENTS.length]
   const status = event.registrationStatus ?? 'open'
   const TypeIcon = event.eventType === 'team' ? Users : User
   const isAlt = idx % 2 === 1
   const secRef = useRef(null)
+  const eventPath = `/events/${event.slug}`
+  const guardEventNav = (e) => {
+    if (!requireLogin(eventPath)) {
+      e.preventDefault()
+    }
+  }
 
   const { scrollYProgress } = useScroll({
     target: secRef,
@@ -407,9 +441,10 @@ function MainEventSection({ event, idx, total, isMobile = false }) {
           transition={{ duration: isMobile ? 0.48 : 0.65, ease: REVEAL_EASE }}
         >
           <Link
-            to={`/events/${event.slug}`}
+            to={eventPath}
             className="main-event-visual"
             aria-label={`View ${event.title}`}
+            onClick={guardEventNav}
           >
             <EventCover event={event} />
             <span className="main-event-num pixel">
@@ -427,7 +462,9 @@ function MainEventSection({ event, idx, total, isMobile = false }) {
         >
           <p className="main-event-kicker pixel">MAIN EVENT</p>
           <h3 id={`main-title-${event.slug}`} className="main-event-title pixel">
-            <Link to={`/events/${event.slug}`}>{event.title || event.name}</Link>
+            <Link to={eventPath} onClick={guardEventNav}>
+              {event.title || event.name}
+            </Link>
           </h3>
           <p className="main-event-desc">
             {event.fullDescription || event.description || event.summary}
