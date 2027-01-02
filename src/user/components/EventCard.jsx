@@ -34,16 +34,13 @@ function EventCard({ event }) {
         className="pro-card-media"
         tabIndex={-1}
         aria-hidden="true"
-        onClick={guardNav(eventPath)}
       >
         <EventCover event={event} />
       </Link>
 
       <div className="pro-card-body">
         <h3 className="pro-card-title">
-          <Link to={eventPath} onClick={guardNav(eventPath)}>
-            {title}
-          </Link>
+          <Link to={eventPath}>{title}</Link>
         </h3>
 
         <div className="pro-card-actions">
@@ -51,7 +48,6 @@ function EventCard({ event }) {
             to={eventPath}
             className="btn btn-ghost btn-sm"
             aria-label={`View guidelines for ${title}`}
-            onClick={guardNav(eventPath)}
           >
             Guidelines
           </Link>

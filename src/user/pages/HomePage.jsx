@@ -178,11 +178,7 @@ function MainEventActions({ event, status }) {
 
   return (
     <div className="main-event-actions">
-      <Link
-        to={eventPath}
-        className="btn btn-ghost"
-        onClick={guardNav(eventPath)}
-      >
+      <Link to={eventPath} className="btn btn-ghost">
         View Guidelines
       </Link>
       {event.event_completed ? (
@@ -389,18 +385,12 @@ function SpotlightMainSection({
 }
 
 function MainEventSection({ event, idx, total, isMobile = false }) {
-  const { requireLogin } = useAuthModal()
   const accent = MAIN_ACCENTS[idx % MAIN_ACCENTS.length]
   const status = event.registrationStatus ?? 'open'
   const TypeIcon = event.eventType === 'team' ? Users : User
   const isAlt = idx % 2 === 1
   const secRef = useRef(null)
   const eventPath = `/events/${event.slug}`
-  const guardEventNav = (e) => {
-    if (!requireLogin(eventPath)) {
-      e.preventDefault()
-    }
-  }
 
   const { scrollYProgress } = useScroll({
     target: secRef,
@@ -444,7 +434,6 @@ function MainEventSection({ event, idx, total, isMobile = false }) {
             to={eventPath}
             className="main-event-visual"
             aria-label={`View ${event.title}`}
-            onClick={guardEventNav}
           >
             <EventCover event={event} />
             <span className="main-event-num pixel">
@@ -462,9 +451,7 @@ function MainEventSection({ event, idx, total, isMobile = false }) {
         >
           <p className="main-event-kicker pixel">MAIN EVENT</p>
           <h3 id={`main-title-${event.slug}`} className="main-event-title pixel">
-            <Link to={eventPath} onClick={guardEventNav}>
-              {event.title || event.name}
-            </Link>
+            <Link to={eventPath}>{event.title || event.name}</Link>
           </h3>
           <p className="main-event-desc">
             {event.fullDescription || event.description || event.summary}

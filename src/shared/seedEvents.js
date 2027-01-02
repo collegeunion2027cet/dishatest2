@@ -1,4 +1,4 @@
-export const SEED_VERSION = 'disha-27-rulebook-v20'
+export const SEED_VERSION = 'disha-27-rulebook-v21'
 
 // Previous placeholder slugs and combined literary slugs replaced by the official rulebook + spreadsheet events
 export const LEGACY_PLACEHOLDER_SLUGS = [
@@ -380,7 +380,7 @@ export const SEED_EVENTS = [
     ],
     judgingCriteria: [
       'Walking stance and attitude',
-      'Costume and overall appearance',
+      'Costume (show stopper only)',
       'Choreography',
       'Innovation and creativity',
       'Overall presentation',
@@ -1761,13 +1761,13 @@ export const SEED_EVENTS = [
     title: 'Collage Making',
     category: 'Arts',
     image_url: '/images/events/arts.svg',
-    summary: 'Hand-torn magazine/newspaper collage on half-sized drawing paper (2.5 hours).',
+    summary: 'Hand-torn magazine/newspaper collage on half-sized drawing paper (2 hours).',
     description:
       'Craft an on-spot collage using only old magazines and newspapers torn strictly by hand (no scissors or cutters).',
     rules: [
       'The collage must be created on the spot based on the theme or subject announced at the beginning of the competition.',
       'The collage must be prepared on half-sized drawing paper, which will be provided by the organisers.',
-      'Participants will be given a maximum of 2 hours and 30 minutes to complete their work.',
+      'Participants will be given a maximum of 2 hours to complete their work.',
       'Only materials from old magazines and newspapers are permitted.',
       'Participants must bring their own materials, including old magazines, newspapers, paste and other necessary items.',
       'Scissors, cutters, blades and other sharp cutting tools are strictly prohibited. All tearing and cutting must be done by hand.',
@@ -1885,7 +1885,7 @@ export const SEED_EVENTS = [
       'Entries must be submitted individually.',
       'Participants must create an original mandala artwork.',
       'Participants may use pencils, pens, markers and colours of their choice.',
-      'Drawing sheets must be arranged by the participants.',
+      'Sheets will be provided by the organisers.',
       'Stencils and ready-made designs are not allowed.',
       'The artwork must be completed within the stipulated time.',
       'Further instructions regarding submission and other details will be communicated through official groups or respective mentors.',

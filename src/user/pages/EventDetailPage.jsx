@@ -80,15 +80,6 @@ export default function EventDetailPage({ user, onRegistrationChanged }) {
     }
   }
 
-  useEffect(() => {
-    if (!loading && !event && /permission|signed in/i.test(error || '')) {
-      navigate('/login', {
-        replace: true,
-        state: { from: `/events/${slug}` },
-      })
-    }
-  }, [loading, event, error, navigate, slug])
-
   if (loading) {
     const hint = getEventHintBySlug(slug)
     return (
